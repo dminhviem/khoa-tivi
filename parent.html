@@ -32,6 +32,13 @@
       <option value="5">Lớp 5</option>
     </select>
 
+    <label for="subject">Chọn môn học:</label>
+    <select id="subject">
+      <option value="toan" selected>Toán</option>
+      <option value="tv">Tiếng Việt</option>
+      <option value="en">Tiếng Anh</option>
+    </select>
+
     <label for="questionPick">Câu số mấy trên trang? (để trống = AI tự chọn):</label>
     <input type="text" id="questionPick" placeholder="Ví dụ: Câu 3, Bài 5, hoặc để trống...">
 
@@ -103,7 +110,8 @@
       const apiKey = apiKeyInput.value.trim();
       const grade = document.getElementById('grade').value;
       const questionPick = document.getElementById('questionPick').value.trim();
-      const pickNote = questionPick ? `CHỈ tập trung giải ĐÚNG "${questionPick}" trong ảnh.` : `Nếu ảnh có nhiều câu, chọn 1 câu tiêu biểu nhất để giảng.`;
+      const sg = getSubjectGuide();
+      const pickNote = (questionPick ? `CHỈ tập trung giải ĐÚNG "${questionPick}" trong ảnh.` : `Nếu ảnh có nhiều câu, chọn 1 câu tiêu biểu nhất để giảng.`) + ` Môn: ${sg.name}. ${sg.rule}`;
 
       if (!apiKey) return setStatus("Chưa nhập Gemini API Key!", "err");
       if (!imageBase64) return setStatus("Chưa chụp hoặc chọn ảnh bài tập!", "err");
@@ -112,7 +120,7 @@
       btn.disabled = true;
       let sec = 0; const timer = setInterval(() => { sec++; setStatus(`🤖 AI đang giải... (${sec}s)`, "loading"); }, 1000); setStatus("🤖 AI đang giải... (0s)", "loading");
 
-      const prompt = `Bạn là cô giáo tiểu học cực kỳ kiên nhẫn, vui vẻ, đang dạy học sinh LỚP ${grade} ở Việt Nam.
+      const prompt = `Bạn là cô giáo tiểu học cực kỳ kiên nhẫn, vui vẻ, đang dạy môn ${getSubjectGuide().name} cho học sinh LỚP ${grade} ở Việt Nam. ${getSubjectGuide().rule}
 Hãy đọc ảnh bài tập này. ${pickNote} Sau đó tạo bài giảng gợi mở từng bước (KHÔNG đưa đáp án ngay từ đầu).
 Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
 {
@@ -188,7 +196,7 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
       const grade = document.getElementById("grade") ? document.getElementById("grade").value : "4";
       const questionPick = document.getElementById("questionPick") ? document.getElementById("questionPick").value.trim() : "";
       const pickNote = questionPick ? `CHỈ giải đúng "${questionPick}" trong ảnh.` : `Nếu ảnh có nhiều câu, chọn 1 câu tiêu biểu nhất để giảng.`;
-      const tpl = `Bạn là cô giáo tiểu học cực kỳ kiên nhẫn, vui vẻ, đang dạy học sinh LỚP ${grade} ở Việt Nam.
+      const tpl = `Bạn là cô giáo tiểu học cực kỳ kiên nhẫn, vui vẻ, đang dạy môn ${getSubjectGuide().name} cho học sinh LỚP ${grade} ở Việt Nam. ${getSubjectGuide().rule}
 Hãy đọc ảnh bài tập này. ${pickNote} Tạo bài giảng gợi mở từng bước (KHÔNG đưa đáp án ngay từ đầu). Trong Bước 2, bắt buộc ôn lại ngắn gọn 1 câu lý thuyết/công thức liên quan trước khi hướng dẫn bé làm bài.
 Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm giải thích gì thêm):
 {
@@ -240,6 +248,30 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm giải thíc
       } catch (err) {
         setStatus("❌ JSON lỗi: " + err.message, "err");
       }
+    }
+
+  
+    function getSubjectGuide() {
+      const s = document.getElementById("subject") ? document.getElementById("subject").value : "toan";
+      if (s === "tv") {
+        return {
+          code: "tv",
+          name: "TIẾNG VIỆT",
+          rule: "Với môn Tiếng Việt, dùng diagram type \"cards\" để trình bày từ khóa, ngữ pháp (Chủ ngữ/Vị ngữ, chính tả...) hoặc ý chính đoạn văn thật ngắn gọn."
+        };
+      }
+      if (s === "en") {
+        return {
+          code: "en",
+          name: "TIẾNG ANH",
+          rule: "Với môn Tiếng Anh, dùng diagram type \"cards\" ghi rõ: Từ mới - Phiên âm - Nghĩa tiếng Việt - Ví dụ ngắn. Bắt buộc thêm trường \"subject\": \"en\" ở ngoài cùng JSON. Phần speech dùng câu tiếng Anh đơn giản để TV đọc bằng giọng Anh."
+        };
+      }
+      return {
+        code: "toan",
+        name: "TOÁN",
+        rule: "Với môn Toán, chọn đúng 1 trong 3 dạng diagram: convert (đổi đơn vị), bar (Tổng - Hiệu), hoặc cards (các dạng khác)."
+      };
     }
 
   </script>

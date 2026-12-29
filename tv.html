@@ -134,7 +134,8 @@
         currentAudio = null;
       }
       const shortText = ". . . " + text.slice(0, 180);
-      const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=" + encodeURIComponent(shortText);
+      const langCode = (currentLesson && currentLesson.subject === "en") ? "en" : "vi";
+      const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + langCode + "&q=" + encodeURIComponent(shortText);
       currentAudio = new Audio(url);
       currentAudio.playbackRate = 0.85;
       status.textContent = "🔊 Đang đọc...";
