@@ -44,6 +44,16 @@
 
     <button id="sendBtn" onclick="processAndSend()">🚀 Phân tích & Đẩy lên TV</button>
     <div id="status"></div>
+
+    <hr style="margin:20px 0; border:none; border-top:1px dashed #ccc;">
+    <label for="manualJson">Dùng nhanh với app Gemini/ChatGPT ngoài (khi API quá tải):</label>
+    <div style="display:flex; gap:8px; margin-bottom:10px;">
+      <button type="button" style="background:#6c5ce7; margin-top:0; font-size:15px;" onclick="copyPrompt()">📋 Copy lệnh mẫu</button>
+      <button type="button" style="background:#00897b; margin-top:0; font-size:15px;" onclick="pasteAndSend()">📥 Dán & Đẩy TV</button>
+    </div>
+    <textarea id="manualJson" rows="3" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #ccc;font-size:14px;" placeholder="Hoặc dán đoạn { ... } vào đây rồi bấm nút bên dưới"></textarea>
+    <button type="button" style="background:#137333; margin-top:8px;" onclick="sendManualJson()">📤 Đẩy JSON thẳng lên TV</button>
+
   </div>
 
   <script>
@@ -173,6 +183,63 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
         clearInterval(timer); btn.disabled = false;
       }
     }
+  
+    async function copyPrompt() {
+      const grade = document.getElementById("grade") ? document.getElementById("grade").value : "4";
+      const questionPick = document.getElementById("questionPick") ? document.getElementById("questionPick").value.trim() : "";
+      const pickNote = questionPick ? `CHỈ giải đúng "${questionPick}" trong ảnh.` : `Nếu ảnh có nhiều câu, chọn 1 câu tiêu biểu nhất để giảng.`;
+      const tpl = `Bạn là cô giáo tiểu học cực kỳ kiên nhẫn, vui vẻ, đang dạy học sinh LỚP ${grade} ở Việt Nam.
+Hãy đọc ảnh bài tập này. ${pickNote} Tạo bài giảng gợi mở từng bước (KHÔNG đưa đáp án ngay từ đầu).
+Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm giải thích gì thêm):
+{
+  "title": "Tên bài ngắn gọn (dưới 8 từ)",
+  "grade": ${grade},
+  "steps": [
+    { "heading": "Bước 1: Đọc kỹ đề bài", "visual": "Mô tả ngắn gọn / phép tính / emoji", "speech": "Lời cô giảng tự nhiên (dưới 35 từ)" },
+    { "heading": "Bước 2: Gợi ý cách làm", "visual": "Công thức / hướng dẫn", "diagram": { "type": "bar", "item1": "Tên số lớn", "item2": "Tên số bé", "diff": "Phần hơn", "total": "Tổng" }, "speech": "Lời cô gợi mở (dưới 35 từ)" },
+    { "heading": "Bước 3: Chốt kết quả", "visual": "Phép tính và đáp số", "speech": "Lời cô chốt lại và khen bé (dưới 35 từ)" }
+  ],
+  "quiz": { "question": "1 câu hỏi trắc nghiệm ngắn", "options": ["A", "B", "C"], "correctIndex": 0, "praise": "Lời khen khi đúng" }
+}`;
+      try {
+        await navigator.clipboard.writeText(tpl);
+        setStatus("📋 Đã copy lệnh mẫu cho Lớp " + grade + "! Qua app Gemini dán kèm ảnh là xong.", "ok");
+      } catch (e) {
+        document.getElementById("manualJson").value = tpl;
+        setStatus("Đã điền lệnh mẫu vào ô bên dưới, anh copy giúp em nhé!", "loading");
+      }
+    }
+
+    async function pasteAndSend() {
+      try {
+        const text = await navigator.clipboard.readText();
+        if (!text || !text.trim()) return setStatus("Bộ nhớ tạm đang trống!", "err");
+        document.getElementById("manualJson").value = text;
+        await sendManualJson();
+      } catch (e) {
+        setStatus("Trình duyệt chưa cho đọc clipboard, anh dán tay vào ô dưới rồi bấm Đẩy JSON nhé!", "err");
+      }
+    }
+
+    async function sendManualJson() {
+      const raw = document.getElementById("manualJson").value.trim();
+      if (!raw) return setStatus("Chưa dán nội dung JSON!", "err");
+      try {
+        const clean = raw.replace(/```json|```/g, "").trim();
+        const lesson = JSON.parse(clean);
+        lesson.updatedAt = Date.now();
+        const fbRes = await fetch(DB_LESSON_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(lesson)
+        });
+        if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase");
+        setStatus("✅ Đã đẩy JSON bài giảng lên TV Samsung!", "ok");
+      } catch (err) {
+        setStatus("❌ JSON lỗi: " + err.message, "err");
+      }
+    }
+
   </script>
 </body>
 </html>
