@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Điều Khiển Tivi Phòng Khách</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; }
+    .container { max-width: 440px; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 4px 0 16px; text-align: center; color: #facc15; }
+    .card { background: #1e293b; border-radius: 18px; padding: 16px; margin-bottom: 14px; border: 1px solid #334155; }
+    .status { font-size: 18px; font-weight: bold; margin-bottom: 12px; }
+    .row { display: flex; gap: 10px; margin-top: 10px; }
+    button { flex: 1; padding: 12px; border: none; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .btn-lock { background: #ef4444; color: #fff; }
+    .btn-unlock { background: #22c55e; color: #052e16; }
+    .btn-add { background: #3b82f6; color: #fff; }
+    .btn-sub { background: #f97316; color: #fff; }
+    .btn-send { background: #facc15; color: #0f172a; width: 100%; margin-top: 10px; }
+    label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; margin-top: 10px; }
+    input, select, textarea { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; }
+    .custom-time { display: flex; gap: 8px; margin-top: 10px; }
+    .custom-time input { flex: 1; }
+    .custom-time button { flex: 0 0 110px; background: #8b5cf6; color: #fff; }
+    .note { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📱 Điều Khiển Tivi Phòng Khách</h1>
+    <div class="card">
+      <div class="status" id="status-text">Đang kết nối Firebase...</div>
+      <div class="row" style="margin-top:0;">
+        <button class="btn-lock" onclick="setLock(true)">🔒 Khóa tivi ngay</button>
+        <button class="btn-unlock" onclick="setLock(false)">🔓 Mở khóa tivi</button>
+      </div>
+      <div class="row">
+        <button class="btn-add" onclick="changeMinutes(15)">+15 phút</button>
+        <button class="btn-add" onclick="changeMinutes(30)">+30 phút</button>
+      </div>
+      <div class="row">
+        <button class="btn-sub" onclick="changeMinutes(-15)">-15 phút</button>
+        <button class="btn-sub" onclick="changeMinutes(-30)">-30 phút</button>
+      </div>
+      <div class="custom-time">
+        <input id="custom-mins" type="number" min="0" placeholder="Nhập số phút..." />
+        <button onclick="setCustomMinutes()">Đặt giờ</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight: bold; font-size: 16px;">💬 Gửi lời nhắc lên Tivi (Đọc 5 lần)</div>
+      <label>Đối tượng</label>
+      <select id="rem-target">
+        <option value="Nhắc ông bà">Nhắc ông bà</option>
+        <option value="Nhắc con">Nhắc con</option>
+      </select>
+      <label>Nội dung</label>
+      <textarea id="rem-text" rows="2" placeholder="Ví dụ: Đến giờ uống thuốc rồi ạ"></textarea>
+      <div class="note">Mẹo: Bấm biểu tượng Micro 🎙️ trên bàn phím điện thoại để đọc thành chữ.</div>
+      <button class="btn-send" onclick="sendReminder()">Gửi lời nhắc (Đọc 5 lần)</button>
+    </div>
+
+    <div class="card">
+      <div style="font-weight: bold; font-size: 16px;">▶️ Gửi link YouTube lên Tivi</div>
+      <label>Dán link hoặc ID video YouTube</label>
+      <input id="yt-input" placeholder="Dán link youtube..." />
+      <button class="btn-add" style="width:100%; margin-top:10px;" onclick="changeVideo()">Gửi lên Tivi</button>
+    </div>
+  </div>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyBvmVMS6t4AeR72NeN6gOHLmtT9UuW65oE",
+      authDomain: "khoa-tivi.firebaseapp.com",
+      databaseURL: "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "khoa-tivi",
+      storageBucket: "khoa-tivi.firebasestorage.app",
+      messagingSenderId: "324494954158",
+      appId: "1:324494954158:web:be0d32fa8723ba70b8673f",
+      measurementId: "G-GBHX6MDGPR"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const tvRef = firebase.database().ref('livingroom_tv');
+    let currentMinutes = 0;
+    tvRef.on('value', (snap) => {
+      const data = snap.val();
+      if (!data) return;
+      currentMinutes = data.remainingMinutes || 0;
+      document.getElementById('status-text').textContent = data.locked
+        ? '🔒 Tivi đang khóa (Còn ' + currentMinutes + ' phút)'
+        : '🟢 Đang mở (Còn ' + currentMinutes + ' phút)';
+    });
+    function setLock(val) { tvRef.update({ locked: val }); }
+    function changeMinutes(delta) {
+      const next = Math.max(0, currentMinutes + delta);
+      tvRef.update({ remainingMinutes: next, locked: next <= 0 ? true : false });
+    }
+    function setCustomMinutes() {
+      const val = parseInt(document.getElementById('custom-mins').value, 10);
+      if (isNaN(val) || val < 0) return alert('Nhập số phút hợp lệ nhé!');
+      tvRef.update({ remainingMinutes: val, locked: val <= 0 ? true : false });
+      document.getElementById('custom-mins').value = '';
+    }
+    function sendReminder() {
+      const target = document.getElementById('rem-target').value;
+      const text = document.getElementById('rem-text').value.trim();
+      if (!text) return alert('Nhập nội dung nhé!');
+      tvRef.child('reminder').set({ id: Date.now(), active: true, target, text, speak: true, repeat: 5 });
+      document.getElementById('rem-text').value = '';
+    }
+    function changeVideo() {
+      const raw = document.getElementById('yt-input').value;
+      const match = raw.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
+      const vid = match ? match[1] : raw.trim();
+      if (!vid) return;
+      tvRef.update({ videoId: vid, locked: false });
+      document.getElementById('yt-input').value = '';
+    }
+  </script>
+</body>
+</html>
