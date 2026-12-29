@@ -425,8 +425,8 @@
         stage.innerHTML = `
           <div class="timer-display" id="quiz-timer-display">Chọn mức thử thách:</div>
           <div class="timer-bar">
-            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⚡ [1] 2 phút (+20đ)</button>
-            <button class="timer-btn" onclick="startQuizTimer(5, 10)">🐢 [2] 5 phút (+10đ)</button>
+            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⚡ [▲] 2 phút (+20đ)</button>
+            <button class="timer-btn" onclick="startQuizTimer(5, 10)">🐢 [▼] 5 phút (+10đ)</button>
           </div>
           <div class="step-title">🎮 Kiểm tra nhanh nhé!</div>
           <div class="visual" style="font-size:44px;">${q.question}</div>
@@ -550,14 +550,18 @@
     }
     // Hỗ trợ bấm phím số 0 trên remote TV để làm mới nhanh
     document.addEventListener("keydown", function(e) {
-      if (e.key === "0" || e.code === "Digit0" || e.keyCode === 48 || e.keyCode === 403) {
+      // Nút Play/Pause (179) hoặc MediaPlayPause hoặc nút Đỏ (403) để xóa cache & làm mới
+      if (e.key === "MediaPlayPause" || e.keyCode === 179 || e.keyCode === 10252 || e.keyCode === 403 || e.key === "0") {
         forceReloadTV();
       }
-      if (e.key === "1" || e.code === "Digit1" || e.keyCode === 49) {
-        if (document.getElementById("quiz-timer-display")) startQuizTimer(2, 20);
-      }
-      if (e.key === "2" || e.code === "Digit2" || e.keyCode === 50) {
-        if (document.getElementById("quiz-timer-display")) startQuizTimer(5, 10);
+      // Trong màn hình Quiz: Lên = 2 phút (+20đ), Xuống = 5 phút (+10đ)
+      if (document.getElementById("quiz-timer-display")) {
+        if (e.key === "ArrowUp" || e.keyCode === 38) {
+          startQuizTimer(2, 20);
+        }
+        if (e.key === "ArrowDown" || e.keyCode === 40) {
+          startQuizTimer(5, 10);
+        }
       }
     });
 
@@ -592,7 +596,7 @@
     }
 
   </script>
-  <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới (0)</button>
+  <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới (⏯)</button>
   <div id="cache-toast">✅ Đã xóa cache! Đang tải bản mới...</div>
 </body>
 </html>
