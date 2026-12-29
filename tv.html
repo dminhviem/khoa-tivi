@@ -58,17 +58,30 @@
     let currentIndex = 0;
     let quizFocusIndex = 0;
 
+    let currentAudio = null;
     function speak(text) {
-      if (!('speechSynthesis' in window)) {
-        document.getElementById('voiceStatus').textContent = "🔇 Trình duyệt TV không hỗ trợ TTS";
-        return;
+      const status = document.getElementById('voiceStatus');
+      if (currentAudio) {
+        currentAudio.pause();
+        currentAudio = null;
       }
-      window.speechSynthesis.cancel();
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'vi-VN';
-      utter.rate = 0.92;
-      utter.pitch = 1.05;
-      window.speechSynthesis.speak(utter);
+      const shortText = text.slice(0, 190);
+      const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=" + encodeURIComponent(shortText);
+      currentAudio = new Audio(url);
+      status.textContent = "🔊 Đang đọc...";
+      currentAudio.onended = () => { status.textContent = "🔊 Đã đọc xong"; };
+      currentAudio.onerror = () => {
+        status.textContent = "⚠️ Dùng giọng dự phòng...";
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'vi-VN';
+          window.speechSynthesis.speak(u);
+        }
+      };
+      currentAudio.play().catch(() => {
+        status.textContent = "👉 Bấm OK trên remote để nghe nhé!";
+      });
     }
 
     function render() {
