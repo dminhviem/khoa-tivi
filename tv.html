@@ -32,6 +32,17 @@
     .opt-btn.wrong { background: #e74c3c; }
     .footer { display: flex; justify-content: space-between; align-items: center; font-size: 24px; color: #cbd5e1; }
     .hint-key { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 8px; color: #fff; font-weight: bold; }
+    .svg-box { margin: 14px auto; max-width: 460px; background: rgba(0,0,0,0.22); border-radius: 16px; padding: 10px; }
+    .mountain-box {
+      position: fixed; right: 24px; top: 96px; width: 76px;
+      background: rgba(0,0,0,0.35); border-radius: 20px; padding: 12px 8px;
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      border: 1px solid rgba(255,255,255,0.2); z-index: 10;
+    }
+    .mountain-track { position: relative; width: 14px; height: 220px; background: rgba(255,255,255,0.2); border-radius: 10px; }
+    .mountain-fill { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, #f39c12, #2ecc71); border-radius: 10px; transition: height 0.5s; }
+    .climber { position: absolute; left: -10px; font-size: 26px; transition: bottom 0.5s; }
+    .score-num { font-size: 18px; font-weight: bold; color: #ffd166; text-align: center; }
   </style>
 </head>
 <body>
@@ -40,6 +51,15 @@
     <div class="badge" id="stepCounter">Bước 0 / 0</div>
   </div>
 
+  <div class="mountain-box">
+    <div style="font-size:22px;">🚩</div>
+    <div class="mountain-track">
+      <div class="mountain-fill" id="mFill" style="height:0%;"></div>
+      <div class="climber" id="mClimber" style="bottom:0%;">🧗</div>
+    </div>
+    <div class="score-num" id="mScore">0/10</div>
+    <div style="font-size:14px;color:#cbd5e1;" id="mPoints">0 điểm</div>
+  </div>
   <div class="stage" id="stage">
     <div class="visual">Hãy chụp bài tập trên điện thoại nhé!</div>
     <div class="speech">Cô giáo TV đang sẵn sàng giảng bài cho các bé.</div>
@@ -51,12 +71,51 @@
   </div>
 
   <script>
+    const DB_SCORE_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/score.json";
+    let scoreData = { level: 0, points: 0 };
+    let quizAnswered = false;
+
+    function updateMountainUI() {
+      const pct = Math.min(100, Math.max(0, (scoreData.level / 10) * 100));
+      const fill = document.getElementById("mFill");
+      const climber = document.getElementById("mClimber");
+      const sNum = document.getElementById("mScore");
+      const sPts = document.getElementById("mPoints");
+      if (fill) fill.style.height = pct + "%";
+      if (climber) climber.style.bottom = Math.min(90, pct) + "%";
+      if (sNum) sNum.textContent = `${scoreData.level}/10`;
+      if (sPts) sPts.textContent = `${scoreData.points}đ`;
+    }
+
+    async function loadScore() {
+      try {
+        const res = await fetch(DB_SCORE_URL + "?t=" + Date.now(), { cache: "no-store" });
+        const data = await res.json();
+        if (data && typeof data.level === "number") {
+          scoreData = data;
+          updateMountainUI();
+        }
+      } catch (e) {}
+    }
+
+    async function saveScore() {
+      updateMountainUI();
+      try {
+        await fetch(DB_SCORE_URL, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(scoreData)
+        });
+      } catch (e) {}
+    }
+
+    loadScore();
     const DB_LESSON_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/currentLesson.json";
 
     let currentLesson = null;
     let lastUpdatedAt = 0;
     let currentIndex = 0;
-    let quizFocusIndex = 0;
+    let quizFocusIndex = 0; quizAnswered = false;
 
     let currentAudio = null;
     function speak(text) {
@@ -99,6 +158,7 @@
         stage.innerHTML = `
           <div class="step-title">${s.heading}</div>
           <div class="visual">${s.visual}</div>
+          ${s.svg ? `<div class="svg-box">${s.svg}</div>` : ""}
           <div class="speech">"${s.speech}"</div>
         `;
         speak(s.speech);
@@ -123,11 +183,27 @@
       const fb = document.getElementById('quizFeedback');
       if (quizFocusIndex === q.correctIndex) {
         btn.classList.add('correct');
-        fb.textContent = "🎉 " + (q.praise || "Giỏi quá! Đúng rồi con ơi!");
-        speak(q.praise || "Giỏi quá! Đúng rồi con ơi!");
+        if (!quizAnswered) {
+          quizAnswered = true;
+          scoreData.level = Math.min(10, (scoreData.level || 0) + 1);
+          scoreData.points = (scoreData.points || 0) + 10;
+          if (scoreData.level >= 10) {
+            fb.textContent = "🎆 CHÚC MỪNG! Con đã lên tới ĐỈNH NÚI! (+10 điểm)";
+            speak("Chúc mừng con đã leo lên tới đỉnh núi rồi! Giỏi quá!");
+            scoreData.level = 0;
+          } else {
+            fb.textContent = "🎉 " + (q.praise || "Giỏi quá!") + " (+1 bậc leo núi, +10 điểm)";
+            speak((q.praise || "Giỏi quá!") + " Con được leo lên một bậc núi!");
+          }
+          saveScore();
+        }
       } else {
         btn.classList.add('wrong');
-        fb.textContent = "😊 Suýt đúng rồi, thử chọn đáp án khác nhé!";
+        if (!quizAnswered) {
+          scoreData.level = Math.max(0, (scoreData.level || 0) - 1);
+          saveScore();
+        }
+        fb.textContent = "😊 Suýt đúng rồi, tụt 1 bậc nha, thử chọn lại nhé!";
         speak("Suýt đúng rồi, thử chọn đáp án khác nhé!");
       }
     }
@@ -144,7 +220,7 @@
           lastUpdatedAt = data.updatedAt;
           currentLesson = data;
           currentIndex = 0;
-          quizFocusIndex = 0;
+          quizFocusIndex = 0; quizAnswered = false;
           render();
         }
       } catch (e) {}
