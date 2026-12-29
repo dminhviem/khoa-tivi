@@ -172,8 +172,8 @@
         const s = steps[currentIndex];
         stage.innerHTML = `
           <div class="step-title">${s.heading}</div>
-          <div class="visual">${s.visual}</div>
-          ${s.diagram && s.diagram.item1 ? `
+          ${formatVisual(s.visual)}
+          ${s.diagram && s.diagram.type === "convert" && Array.isArray(s.diagram.rows) ? `<div class="diag-box diag-cards">${s.diagram.rows.map(r => `<div class="diag-card-row"><span class="pill-blue">${r.from || ""}</span><span>➕</span><span class="pill-green">${r.add || ""}</span><span>➡️</span><span class="pill-yellow">${r.result || ""}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "cards" && Array.isArray(s.diagram.items) ? `<div class="diag-box diag-cards">${s.diagram.items.map(it => `<div class="diag-card-row"><span class="pill-blue">${it}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "bar" && s.diagram.item1 ? `
             <div class="diag-box">
               <div class="diag-row">
                 <div class="diag-label">${s.diagram.item1}</div>
@@ -299,6 +299,15 @@
         }
       }
     });
+      function formatVisual(v) {
+      if (!v) return "";
+      let s = String(v).replace(/\s*\|\s*/g, "\n");
+      s = s.replace(/\s+([A-D]\.\s+)/g, "\n$1");
+      const parts = s.split(/\n+/).map(x => x.trim()).filter(Boolean);
+      if (parts.length <= 1) return `<div class="visual">${v}</div>`;
+      return `<div class="visual-list">${parts.map(p => `<div class="visual-line">${p}</div>`).join("")}</div>`;
+    }
+
   </script>
 </body>
 </html>
