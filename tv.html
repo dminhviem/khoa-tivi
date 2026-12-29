@@ -52,6 +52,10 @@
     .diag-bar-2 { height: 34px; width: 52%; background: #4ade80; border-radius: 8px; }
     .diag-diff { height: 34px; width: 26%; border: 3px dashed #ffd166; border-left: none; border-radius: 0 8px 8px 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #ffd166; }
     .diag-total { margin-top: 10px; text-align: right; font-size: 26px; font-weight: bold; color: #fb923c; border-top: 2px solid rgba(255,255,255,0.2); padding-top: 10px; }
+    .visual-list { display: flex; flex-direction: column; gap: 10px; align-items: center; margin: 12px auto; max-width: 820px; }
+    .visual-line { background: rgba(255,255,255,0.12); padding: 8px 22px; border-radius: 12px; font-size: 32px; font-weight: bold; width: fit-content; max-width: 95%; }
+    .stage { padding-right: 110px !important; }
+    .diag-box { margin: 16px auto; width: 90%; max-width: 760px; }
   </style>
 </head>
 <body>
@@ -185,6 +189,9 @@
                 </div>
               </div>
               ${s.diagram.total ? `<div class="diag-total">👉 ${s.diagram.total}</div>` : ""}
+            </div>` : s.diagram && s.diagram.item1 ? `
+            <div class="diag-box diag-cards">
+              ${[s.diagram.item1, s.diagram.item2, s.diagram.diff, s.diagram.total].filter(Boolean).map(x => `<div class="diag-card-row"><span class="pill-blue">${x}</span></div>`).join("")}
             </div>` : ""}
           ${s.svg ? `<div class="svg-box">${s.svg}</div>` : ""}
           <div class="speech">"${s.speech}"</div>
