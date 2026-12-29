@@ -117,6 +117,25 @@
       gap: 12px !important;
       padding: 12px 20px !important;
     }
+  
+    .btn-reload {
+      position: fixed;
+      bottom: 18px;
+      right: 22px;
+      background: rgba(255,255,255,0.16);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.35);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      z-index: 9999;
+    }
+    .btn-reload:focus, .btn-reload:hover {
+      background: #0284c7;
+      border-color: #38bdf8;
+    }
   </style>
 </head>
 <body>
@@ -369,6 +388,25 @@
       return `<div class="visual-list">${parts.map(p => `<div class="visual-line">${p}</div>`).join("")}</div>`;
     }
 
+  
+    function forceReloadTV() {
+      try {
+        if (window.caches) {
+          caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
+        }
+      } catch (e) {}
+      const url = new URL(window.location.href);
+      url.searchParams.set("v", Date.now());
+      window.location.replace(url.toString());
+    }
+    // Hỗ trợ bấm phím số 0 trên remote TV để làm mới nhanh
+    document.addEventListener("keydown", function(e) {
+      if (e.key === "0" || e.keyCode === 48) {
+        forceReloadTV();
+      }
+    });
+
   </script>
+  <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới (0)</button>
 </body>
 </html>
