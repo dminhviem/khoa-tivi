@@ -82,6 +82,41 @@
       font-size: 30px !important;
       line-height: 1.45 !important;
     }
+  
+    /* Tinh chỉnh giao diện cuối: Bước to, A/B/C/D bỏ nền, speech vàng nổi bật */
+    .step-title {
+      font-size: 42px !important;
+      font-weight: 800 !important;
+    }
+    .visual-list {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 10px !important;
+      align-items: center !important;
+      margin: 14px auto !important;
+      max-width: 900px !important;
+    }
+    .visual-line {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding: 4px 12px !important;
+      font-size: 42px !important;
+      font-weight: 700 !important;
+      line-height: 1.35 !important;
+      text-align: center !important;
+    }
+    .speech-box, .speech {
+      color: #fde047 !important;
+      font-size: 30px !important;
+      font-weight: 600 !important;
+      line-height: 1.45 !important;
+    }
+    .diag-card-row {
+      font-size: 26px !important;
+      gap: 12px !important;
+      padding: 12px 20px !important;
+    }
   </style>
 </head>
 <body>
@@ -163,7 +198,7 @@
         currentAudio.pause();
         currentAudio = null;
       }
-      const shortText = ". . . " + text.slice(0, 180);
+      const shortText = text.slice(0, 190);
       const langCode = (currentLesson && currentLesson.subject === "en") ? "en" : "vi";
       const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + langCode + "&q=" + encodeURIComponent(shortText);
       currentAudio = new Audio(url);
@@ -329,8 +364,6 @@
       if (!v) return "";
       let s = String(v);
       s = s.replace(/\s*\|\s*/g, "\n");
-      s = s.replace(/\s+([A-Da-d][\.\)]\s+)/g, "\n$1");
-      s = s.replace(/\s+(\d+\s+[a-zA-ZÀ-ỹ²³]+\s*=)/g, "\n$1");
       const parts = s.split(/\n+/).map(x => x.trim()).filter(Boolean);
       if (parts.length <= 1) return `<div class="visual">${s}</div>`;
       return `<div class="visual-list">${parts.map(p => `<div class="visual-line">${p}</div>`).join("")}</div>`;
