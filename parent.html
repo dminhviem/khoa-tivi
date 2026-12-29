@@ -18,6 +18,20 @@
     .err { background: #fce8e6; color: #c5221f; }
     .loading { background: #e8f0fe; color: #1967d2; }
   </style>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js">
+    async function extractExcelText(file) {
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: "array" });
+      let out = [];
+      wb.SheetNames.forEach(name => {
+        const ws = wb.Sheets[name];
+        const csv = XLSX.utils.sheet_to_csv(ws);
+        if (csv.trim()) out.push("--- Sheet: " + name + " ---\n" + csv);
+      });
+      return out.join("\n\n");
+    }
+
+  </script>
 </head>
 <body>
   <div class="card">
@@ -46,7 +60,7 @@
     <input type="text" id="apiKey" placeholder="Dán AIza... vào đây">
 
     <label for="photo">Chụp hoặc chọn ảnh bài tập:</label>
-    <input type="file" id="photo" accept="image/*">
+    <input type="file" id="photo" accept="image/*,.pdf,.xlsx,.xls,.csv">
     <img id="preview" alt="Ảnh xem trước">
 
     <button id="sendBtn" onclick="processAndSend()">🚀 Phân tích & Đẩy lên TV</button>
