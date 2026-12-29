@@ -276,6 +276,17 @@
       white-space: nowrap !important;
       font-size: 40px !important;
     }
+  
+    .opt-btn.wrong-picked {
+      background: #dc2626 !important;
+      border-color: #fca5a5 !important;
+      color: #fff !important;
+      opacity: 0.9 !important;
+    }
+    .timer-btn:disabled {
+      opacity: 0.35 !important;
+      cursor: not-allowed !important;
+    }
   </style>
 </head>
 <body>
@@ -425,8 +436,8 @@
         stage.innerHTML = `
           <div class="timer-display" id="quiz-timer-display">Chọn mức thử thách:</div>
           <div class="timer-bar">
-            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⚡ [▲] 2 phút (+20đ)</button>
-            <button class="timer-btn" onclick="startQuizTimer(5, 10)">🐢 [▼] 5 phút (+10đ)</button>
+            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⚡ 2 phút (+20đ)</button>
+            <button class="timer-btn" onclick="startQuizTimer(5, 10)">🐢 5 phút (+10đ)</button>
           </div>
           <div class="step-title">🎮 Kiểm tra nhanh nhé!</div>
           <div class="visual" style="font-size:44px;">${q.question}</div>
@@ -550,18 +561,9 @@
     }
     // Hỗ trợ bấm phím số 0 trên remote TV để làm mới nhanh
     document.addEventListener("keydown", function(e) {
-      // Nút Play/Pause (179) hoặc MediaPlayPause hoặc nút Đỏ (403) để xóa cache & làm mới
-      if (e.key === "MediaPlayPause" || e.keyCode === 179 || e.keyCode === 10252 || e.keyCode === 403 || e.key === "0") {
+      // Phím đỏ (403) hoặc phím 0 để xóa cache
+      if (e.keyCode === 403 || e.key === "0") {
         forceReloadTV();
-      }
-      // Trong màn hình Quiz: Lên = 2 phút (+20đ), Xuống = 5 phút (+10đ)
-      if (document.getElementById("quiz-timer-display")) {
-        if (e.key === "ArrowUp" || e.keyCode === 38) {
-          startQuizTimer(2, 20);
-        }
-        if (e.key === "ArrowDown" || e.keyCode === 40) {
-          startQuizTimer(5, 10);
-        }
       }
     });
 
@@ -569,11 +571,19 @@
     let quizTimerInterval = null;
     let quizTimeLeft = 0;
     let quizBonusPoints = 10;
+    let quizTimerLocked = false;
+    let quizWrongCount = 0;
 
     function startQuizTimer(minutes, pts) {
+      if (quizTimerLocked) return;
+      quizTimerLocked = true;
       if (quizTimerInterval) clearInterval(quizTimerInterval);
       quizTimeLeft = minutes * 60;
       quizBonusPoints = pts;
+      // Khóa cả 2 nút chọn mức thử thách để bé không đổi giữa chừng
+      document.querySelectorAll(".timer-btn").forEach(btn => {
+        btn.disabled = true;
+      });
       updateTimerUI();
       quizTimerInterval = setInterval(() => {
         quizTimeLeft--;
@@ -586,6 +596,13 @@
       }, 1000);
     }
 
+    function stopQuizTimer() {
+      if (quizTimerInterval) {
+        clearInterval(quizTimerInterval);
+        quizTimerInterval = null;
+      }
+    }
+
     function updateTimerUI() {
       const el = document.getElementById("quiz-timer-display");
       if (!el) return;
@@ -596,7 +613,7 @@
     }
 
   </script>
-  <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới (⏯)</button>
+  <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới</button>
   <div id="cache-toast">✅ Đã xóa cache! Đang tải bản mới...</div>
 </body>
 </html>
