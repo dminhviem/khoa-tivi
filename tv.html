@@ -44,6 +44,14 @@
     .mountain-fill { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(to top, #f39c12, #2ecc71); border-radius: 10px; transition: height 0.5s; }
     .climber { position: absolute; left: -10px; font-size: 26px; transition: bottom 0.5s; }
     .score-num { font-size: 18px; font-weight: bold; color: #ffd166; text-align: center; }
+    .diag-box { margin: 16px auto; width: 92%; max-width: 780px; background: rgba(0,0,0,0.28); border-radius: 20px; padding: 20px 28px; border: 1px solid rgba(255,255,255,0.2); text-align: left; }
+    .diag-row { display: flex; align-items: center; margin: 14px 0; font-size: 26px; }
+    .diag-label { width: 170px; font-weight: bold; color: #ffd166; flex-shrink: 0; }
+    .diag-bar-wrap { flex: 1; display: flex; align-items: center; }
+    .diag-bar-1 { height: 34px; width: 78%; background: #38bdf8; border-radius: 8px; position: relative; display: flex; align-items: center; justify-content: flex-end; }
+    .diag-bar-2 { height: 34px; width: 52%; background: #4ade80; border-radius: 8px; }
+    .diag-diff { height: 34px; width: 26%; border: 3px dashed #ffd166; border-left: none; border-radius: 0 8px 8px 0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; color: #ffd166; }
+    .diag-total { margin-top: 10px; text-align: right; font-size: 26px; font-weight: bold; color: #fb923c; border-top: 2px solid rgba(255,255,255,0.2); padding-top: 10px; }
   </style>
 </head>
 <body>
@@ -160,6 +168,23 @@
         stage.innerHTML = `
           <div class="step-title">${s.heading}</div>
           <div class="visual">${s.visual}</div>
+          ${s.diagram && s.diagram.item1 ? `
+            <div class="diag-box">
+              <div class="diag-row">
+                <div class="diag-label">${s.diagram.item1}</div>
+                <div class="diag-bar-wrap">
+                  <div class="diag-bar-1"></div>
+                </div>
+              </div>
+              <div class="diag-row">
+                <div class="diag-label">${s.diagram.item2}</div>
+                <div class="diag-bar-wrap">
+                  <div class="diag-bar-2"></div>
+                  <div class="diag-diff">${s.diagram.diff || ""}</div>
+                </div>
+              </div>
+              ${s.diagram.total ? `<div class="diag-total">👉 ${s.diagram.total}</div>` : ""}
+            </div>` : ""}
           ${s.svg ? `<div class="svg-box">${s.svg}</div>` : ""}
           <div class="speech">"${s.speech}"</div>
         `;
