@@ -510,5 +510,79 @@
       document.getElementById('rem-text').value = '';
     }
   </script>
+
+<!-- TV_ALERT_INJECTED -->
+<div id="tvAlertBanner" style="display:none;position:fixed;top:0;left:0;right:0;z-index:99999;background:#dc2626;color:#fff;padding:14px 12px;text-align:center;font-weight:700;font-size:15px;box-shadow:0 4px 14px rgba(0,0,0,.4);"></div>
+<button id="tvNotifBtn" onclick="enableTVAlert()" style="position:fixed;bottom:16px;right:16px;z-index:99998;background:#2563eb;color:#fff;border:none;border-radius:999px;padding:10px 14px;font-weight:700;font-size:13px;box-shadow:0 4px 12px rgba(0,0,0,.35);">🔔 Bật báo Chrome</button>
+<script>
+(function() {
+  const FB_LAST_SEEN = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/livingroom_tv/lastSeen.json";
+  let alerted = false;
+  const banner = document.getElementById("tvAlertBanner");
+  const btn = document.getElementById("tvNotifBtn");
+
+  function refreshBtn() {
+    if ("Notification" in window && Notification.permission === "granted") {
+      btn.textContent = "✅ Đã bật báo Chrome";
+      btn.style.background = "#16a34a";
+    }
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.setValueAtTime(880, ctx.currentTime);
+      g.gain.setValueAtTime(0.4, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(); o.stop(ctx.currentTime + 0.5);
+    } catch (e) {}
+  }
+
+  window.enableTVAlert = function() {
+    playBeep();
+    if ("Notification" in window && Notification.permission !== "granted") {
+      Notification.requestPermission().then(refreshBtn);
+    } else {
+      refreshBtn();
+    }
+  };
+
+  async function checkTV() {
+    try {
+      const res = await fetch(FB_LAST_SEEN, { cache: "no-store" });
+      const lastSeen = Number(await res.json());
+      if (!lastSeen) return;
+      const diffSec = Math.floor((Date.now() - lastSeen) / 1000);
+      const tStr = new Date(lastSeen).toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+      if (diffSec > 15) {
+        banner.textContent = "⚠️ Bé vừa thoát app Khóa Trẻ Em lúc " + tStr + "!";
+        banner.style.display = "block";
+        if (!alerted) {
+          alerted = true;
+          playBeep();
+          if ("Notification" in window && Notification.permission === "granted") {
+            new Notification("⚠️ Cảnh báo Tivi phòng khách!", {
+              body: "Bé vừa bấm Home thoát app lúc " + tStr + "!",
+              requireInteraction: true
+            });
+          }
+        }
+      } else {
+        banner.style.display = "none";
+        alerted = false;
+      }
+    } catch (e) {}
+  }
+
+  refreshBtn();
+  checkTV();
+  setInterval(checkTV, 5000);
+})();
+</script>
+
 </body>
 </html>
