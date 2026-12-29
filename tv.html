@@ -244,6 +244,22 @@
       color: #fde047;
       margin-bottom: 6px;
     }
+  
+    .visual-list {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      width: fit-content !important;
+      max-width: 92% !important;
+      margin: 14px auto !important;
+      gap: 12px !important;
+    }
+    .visual-line {
+      text-align: left !important;
+      margin: 0 !important;
+      white-space: nowrap !important;
+      font-size: 40px !important;
+    }
   </style>
 </head>
 <body>
@@ -361,7 +377,7 @@
         stage.innerHTML = `
           <div class="step-title">${s.heading}</div>
           ${formatVisual(s.visual)}
-          ${s.diagram && s.diagram.type === "convert" && Array.isArray(s.diagram.rows) ? `<div class="diag-box diag-cards">${s.diagram.rows.map(r => `<div class="diag-card-row"><span class="pill-blue">${r.from || ""}</span><span>➕</span><span class="pill-green">${r.add || ""}</span><span>➡️</span><span class="pill-yellow">${r.result || ""}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "cards" && Array.isArray(s.diagram.items) ? `<div class="diag-box diag-cards">${s.diagram.items.map(it => `<div class="diag-card-row"><span class="pill-blue">${it}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "bar" && s.diagram.item1 ? `
+          ${s.diagram && s.diagram.type === "convert" && Array.isArray(s.diagram.rows) ? `<div class="diag-box diag-cards">${s.diagram.rows.map(r => `<div class="diag-card-row"><span class="pill-blue">${r.from || ""}</span><span style="color:#fde047;font-size:32px;font-weight:900;padding:0 6px;">+</span><span class="pill-green">${r.add || ""}</span><span style="color:#38bdf8;font-size:32px;font-weight:900;padding:0 6px;">→</span><span class="pill-yellow">${r.result || ""}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "cards" && Array.isArray(s.diagram.items) ? `<div class="diag-box diag-cards">${s.diagram.items.map(it => `<div class="diag-card-row"><span class="pill-blue">${it}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "bar" && s.diagram.item1 ? `
             <div class="diag-box">
               <div class="diag-row">
                 <div class="diag-label">${s.diagram.item1}</div>
@@ -393,8 +409,8 @@
         stage.innerHTML = `
           <div class="timer-display" id="quiz-timer-display">Chọn mức thử thách:</div>
           <div class="timer-bar">
-            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⚡ 2 phút (+20đ)</button>
-            <button class="timer-btn" onclick="startQuizTimer(5, 10)">🐢 5 phút (+10đ)</button>
+            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⚡ [1] 2 phút (+20đ)</button>
+            <button class="timer-btn" onclick="startQuizTimer(5, 10)">🐢 [2] 5 phút (+10đ)</button>
           </div>
           <div class="step-title">🎮 Kiểm tra nhanh nhé!</div>
           <div class="visual" style="font-size:44px;">${q.question}</div>
@@ -518,8 +534,14 @@
     }
     // Hỗ trợ bấm phím số 0 trên remote TV để làm mới nhanh
     document.addEventListener("keydown", function(e) {
-      if (e.key === "0" || e.keyCode === 48) {
+      if (e.key === "0" || e.code === "Digit0" || e.keyCode === 48 || e.keyCode === 403) {
         forceReloadTV();
+      }
+      if (e.key === "1" || e.code === "Digit1" || e.keyCode === 49) {
+        if (document.getElementById("quiz-timer-display")) startQuizTimer(2, 20);
+      }
+      if (e.key === "2" || e.code === "Digit2" || e.keyCode === 50) {
+        if (document.getElementById("quiz-timer-display")) startQuizTimer(5, 10);
       }
     });
 
