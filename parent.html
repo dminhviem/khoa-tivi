@@ -201,7 +201,7 @@ Hãy đọc ảnh bài tập này. ${pickNote}
 Tạo bài giảng gợi mở từng bước (KHÔNG đưa đáp án ngay từ đầu).
 QUY TẮC BẮT BUỘC:
 1. Bước 2 phải ôn nhanh 1 câu lý thuyết/công thức ngắn gọn trước khi gợi ý.
-2. Trong "visual", nếu có nhiều ý A., B., C., D. hoặc nhiều phép tính thì bắt buộc ngăn cách bằng dấu " | " để TV tự xuống dòng.
+2. Trong "visual", nếu có nhiều ý A., B., C., D. hoặc nhiều phép tính thì bắt buộc xuống dòng bằng ký tự \n giữa mỗi ý (tuyệt đối KHÔNG dùng dấu |).
 3. Trong "diagram", CHỌN ĐÚNG 1 trong 3 cấu trúc sau (TUYỆT ĐỐI KHÔNG dùng "bar" cho bài đổi đơn vị hoặc so sánh thông thường):
    - Dạng đổi đơn vị đo: { "type": "convert", "rows": [{ "from": "4 tấn = 4 000 kg", "add": "80 kg", "result": "4 080 kg" }] }
    - Dạng Tổng - Hiệu: { "type": "bar", "item1": "Tên số lớn", "item2": "Tên số bé", "diff": "Hơn ...", "total": "Tổng ..." }
@@ -212,7 +212,7 @@ QUY TẮC BẮT BUỘC:
   "grade": ${grade},
   "subject": "${getSubjectGuide().code}",
   "steps": [
-    { "heading": "Bước 1: Đọc kỹ đề bài", "visual": "A. ... | B. ... | C. ...", "speech": "Lời cô giảng tự nhiên (dưới 35 từ)" },
+    { "heading": "Bước 1: Đọc kỹ đề bài", "visual": "A. ...\nB. ...\nC. ...", "speech": "Lời cô giảng tự nhiên (dưới 35 từ)" },
     { "heading": "Bước 2: Ôn nhanh lý thuyết & Gợi ý cách làm", "visual": "Công thức / hướng dẫn", "diagram": { "type": "convert hoặc bar hoặc cards theo quy tắc trên" }, "speech": "Lời cô ôn lý thuyết và gợi mở (dưới 35 từ)" },
     { "heading": "Bước 3: Chốt kết quả", "visual": "Phép tính và đáp số", "speech": "Lời cô chốt lại và khen bé (dưới 35 từ)" }
   ],
