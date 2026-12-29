@@ -450,91 +450,44 @@
 
     function checkQuizAnswer() {
       const q = currentLesson.quiz;
+      if (quizAnswered) return;
       const btn = document.getElementById(`opt-${quizFocusIndex}`);
       const fb = document.getElementById('quizFeedback');
+      if (!btn || btn.classList.contains('wrong-picked')) return;
+
       if (quizFocusIndex === q.correctIndex) {
+        stopQuizTimer();
         btn.classList.add('correct');
-        if (!quizAnswered) {
-          quizAnswered = true;
-          scoreData.level = Math.min(10, (scoreData.level || 0) + 1);
-          scoreData.points = (scoreData.points || 0) + 10;
-          if (scoreData.level >= 10) {
-            fb.textContent = "🎆 CHÚC MỪNG! Con đã lên tới ĐỈNH NÚI! (+10 điểm)";
-            speak("Chúc mừng con đã leo lên tới đỉnh núi rồi! Giỏi quá!");
-            scoreData.level = 0;
-          } else {
-            fb.textContent = "🎉 " + (q.praise || "Giỏi quá!") + " (+1 bậc leo núi, +10 điểm)";
-            speak((q.praise || "Giỏi quá!") + " Con được leo lên một bậc núi!");
-          }
-          saveScore();
-        }
-      } else {
-        btn.classList.add('wrong');
-        if (!quizAnswered) {
-          scoreData.level = Math.max(0, (scoreData.level || 0) - 1);
-          saveScore();
-        }
-        fb.textContent = "😊 Suýt đúng rồi, tụt 1 bậc nha, thử chọn lại nhé!";
-        speak("Suýt đúng rồi, thử chọn đáp án khác nhé!");
-      }
-    }
-
-    async function pollLesson(force = false) {
-      try {
-        const res = await fetch(DB_LESSON_URL + "?t=" + Date.now(), {
-          cache: "no-store",
-          headers: { "Cache-Control": "no-cache" }
-        });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (data && data.updatedAt && (force || data.updatedAt !== lastUpdatedAt)) {
-          lastUpdatedAt = data.updatedAt;
-          currentLesson = data;
-          currentIndex = 0;
-          quizFocusIndex = 0; quizAnswered = false;
-          render();
-        }
-      } catch (e) {}
-    }
-
-    // Kiểm tra bài mới mỗi 2 giây
-    pollLesson();
-    setInterval(() => pollLesson(false), 2000);
-
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowUp' || e.keyCode === 38) {
-        pollLesson(true);
-        return;
-      }
-      if (!currentLesson) return;
-      const steps = currentLesson.steps || [];
-      const maxIndex = steps.length + (currentLesson.quiz ? 0 : -1);
-      const isQuiz = currentIndex >= steps.length && currentLesson.quiz;
-
-      if (e.key === 'ArrowRight' || e.keyCode === 39) {
-        if (isQuiz) {
-          quizFocusIndex = (quizFocusIndex + 1) % currentLesson.quiz.options.length;
-          render();
-        } else if (currentIndex < maxIndex) {
-          currentIndex++;
-          render();
-        }
-      } else if (e.key === 'ArrowLeft' || e.keyCode === 37) {
-        if (isQuiz && quizFocusIndex > 0) {
-          quizFocusIndex--;
-          render();
-        } else if (currentIndex > 0) {
-          currentIndex--;
-          render();
-        }
-      } else if (e.key === 'Enter' || e.keyCode === 13) {
-        if (isQuiz) {
-          checkQuizAnswer();
+        quizAnswered = true;
+        const pts = (typeof quizBonusPoints === "number" ? quizBonusPoints : 10);
+        scoreData.level = Math.min(10, (scoreData.level || 0) + 1);
+        scoreData.points = (scoreData.points || 0) + pts;
+        if (scoreData.level >= 10) {
+          fb.textContent = `🎉 CHÚC MỪNG! Con đã lên tới ĐỈNH NÚI! (+${pts} điểm)`;
+          speak("Chúc mừng con đã leo lên tới đỉnh núi rồi! Giỏi quá!");
         } else {
-          speak(steps[currentIndex].speech);
+          fb.textContent = `🎉 Chính xác! ${q.praise || ""} (+1 bậc leo núi, +${pts} điểm)`;
+          speak(`Chính xác! ${q.praise || "Con giỏi lắm!"}`);
+        }
+        try { if (typeof saveScore === "function") saveScore(); } catch (e) {}
+        try { if (typeof updateScoreUI === "function") updateScoreUI(); } catch (e) {}
+      } else {
+        btn.classList.add('wrong-picked');
+        quizWrongCount = (typeof quizWrongCount === "number" ? quizWrongCount : 0) + 1;
+        if (quizWrongCount >= 2) {
+          stopQuizTimer();
+          quizAnswered = true;
+          const correctBtn = document.getElementById(`opt-${q.correctIndex}`);
+          if (correctBtn) correctBtn.classList.add('correct');
+          fb.textContent = "❌ Hết lượt chọn rồi! Con xem đáp án đúng màu xanh nhé.";
+          speak("Hết lượt chọn rồi! Con xem đáp án đúng trên màn hình nhé.");
+        } else {
+          fb.textContent = "❌ Chưa đúng rồi! Con còn 1 lần chọn nữa, cố lên nha!";
+          speak("Chưa đúng rồi! Con còn một lần chọn nữa, suy nghĩ kỹ nhé.");
         }
       }
-    });
+    }
+
       function formatVisual(v) {
       if (!v) return "";
       let s = String(v);
