@@ -547,7 +547,8 @@
     if ("Notification" in window && Notification.permission !== "granted") {
       Notification.requestPermission().then(refreshBtn);
     } else {
-      refreshBtn();
+      if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
+  refreshBtn();
     }
   };
 
@@ -565,10 +566,16 @@
           alerted = true;
           playBeep();
           if ("Notification" in window && Notification.permission === "granted") {
-            new Notification("⚠️ Cảnh báo Tivi phòng khách!", {
-              body: "Bé vừa bấm Home thoát app lúc " + tStr + "!",
-              requireInteraction: true
-            });
+            if ("serviceWorker" in navigator) {
+              navigator.serviceWorker.ready.then(reg => {
+                reg.showNotification("⚠️ Cảnh báo Tivi phòng khách!", {
+                  body: "Bé vừa bấm Home thoát app lúc " + tStr + "!",
+                  vibrate: [300, 150, 300],
+                  requireInteraction: true,
+                  tag: "tv-exit-alert"
+                });
+              });
+            }
           }
         }
       } else {
