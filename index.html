@@ -69,6 +69,27 @@
       </div>
     </div>
 
+    
+    <div class="card">
+      <div style="font-weight: bold; font-size: 16px;">⏰ Tự động khóa giờ học (Thứ 2 - Thứ 6)</div>
+      <div class="row" style="align-items:center; margin-top:10px;">
+        <label style="margin:0; flex:1; color:#f8fafc; font-size:14px;">
+          <input type="checkbox" id="auto-lock-enabled" style="width:auto; margin-right:6px;" /> Bật tự động khóa
+        </label>
+      </div>
+      <div class="row">
+        <div style="flex:1;">
+          <label>Bắt đầu khóa</label>
+          <input id="auto-lock-start" type="time" value="19:00" />
+        </div>
+        <div style="flex:1;">
+          <label>Mở khóa lúc</label>
+          <input id="auto-lock-end" type="time" value="21:00" />
+        </div>
+      </div>
+      <button class="btn-sched" style="width:100%; margin-top:12px;" onclick="saveAutoLock()">💾 Lưu lịch tự khóa</button>
+    </div>
+
     <div class="card">
       <div style="font-weight: bold; font-size: 16px;">📚 Thời khóa biểu các bé (Tự xoay vòng)</div>
       <div class="custom-time" style="align-items:center;">
@@ -266,6 +287,13 @@
       if (typeof data.scheduleSlideSeconds === 'number') {
         document.getElementById('slide-sec').value = data.scheduleSlideSeconds;
       }
+      
+      if (data.autoLock) {
+        document.getElementById('auto-lock-enabled').checked = !!data.autoLock.enabled;
+        if (data.autoLock.start) document.getElementById('auto-lock-start').value = data.autoLock.start;
+        if (data.autoLock.end) document.getElementById('auto-lock-end').value = data.autoLock.end;
+      }
+
       kidsCache = data.schedules || {};
       renderKidsList();
     });
@@ -353,6 +381,15 @@
       document.getElementById('kid-text').value = '';
       document.getElementById('preview-box').style.display = 'none';
       document.getElementById('btn-save-kid').textContent = '➕ Thêm / Lưu bé';
+    }
+
+    
+    function saveAutoLock() {
+      const enabled = document.getElementById('auto-lock-enabled').checked;
+      const start = document.getElementById('auto-lock-start').value || '19:00';
+      const end = document.getElementById('auto-lock-end').value || '21:00';
+      tvRef.child('autoLock').set({ enabled, start, end, days: [1,2,3,4,5] })
+        .then(() => alert('Đã lưu lịch tự khóa Thứ 2 - Thứ 6: ' + start + ' → ' + end));
     }
 
     function setLock(val) { tvRef.update({ locked: val }); }
