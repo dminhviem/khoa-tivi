@@ -46,7 +46,7 @@
   </div>
 
   <div class="footer">
-    <div><span class="hint-key">◀</span> Bước trước &nbsp;|&nbsp; <span class="hint-key">▶</span> Bước sau &nbsp;|&nbsp; <span class="hint-key">OK</span> Đọc lại / Chọn</div>
+    <div><span class="hint-key">◀</span> Bước trước &nbsp;|&nbsp; <span class="hint-key">▶</span> Bước sau &nbsp;|&nbsp; <span class="hint-key">OK</span> Đọc lại / Chọn &nbsp;|&nbsp; <span class="hint-key">▲</span> Bài mới</div>
     <div id="voiceStatus">🔊 Giọng đọc: Sẵn sàng</div>
   </div>
 
@@ -132,12 +132,15 @@
       }
     }
 
-    async function pollLesson() {
+    async function pollLesson(force = false) {
       try {
-        const res = await fetch(DB_LESSON_URL + "?t=" + Date.now());
+        const res = await fetch(DB_LESSON_URL + "?t=" + Date.now(), {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" }
+        });
         if (!res.ok) return;
         const data = await res.json();
-        if (data && data.updatedAt && data.updatedAt !== lastUpdatedAt) {
+        if (data && data.updatedAt && (force || data.updatedAt !== lastUpdatedAt)) {
           lastUpdatedAt = data.updatedAt;
           currentLesson = data;
           currentIndex = 0;
@@ -147,11 +150,15 @@
       } catch (e) {}
     }
 
-    // Kiểm tra bài mới mỗi 3 giây
+    // Kiểm tra bài mới mỗi 2 giây
     pollLesson();
-    setInterval(pollLesson, 3000);
+    setInterval(() => pollLesson(false), 2000);
 
     document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowUp' || e.keyCode === 38) {
+        pollLesson(true);
+        return;
+      }
       if (!currentLesson) return;
       const steps = currentLesson.steps || [];
       const maxIndex = steps.length + (currentLesson.quiz ? 0 : -1);
