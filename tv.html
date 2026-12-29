@@ -516,11 +516,6 @@
         window.location.replace(url.toString());
       }, 900);
     }
-      } catch (e) {}
-      const url = new URL(window.location.href);
-      url.searchParams.set("v", Date.now());
-      window.location.replace(url.toString());
-    }
     // Hỗ trợ bấm phím số 0 trên remote TV để làm mới nhanh
     document.addEventListener("keydown", function(e) {
       if (e.key === "0" || e.keyCode === 48) {
