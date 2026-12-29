@@ -133,10 +133,10 @@
         currentAudio.pause();
         currentAudio = null;
       }
-      const shortText = text.slice(0, 190);
+      const shortText = ". . . " + text.slice(0, 180);
       const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=" + encodeURIComponent(shortText);
       currentAudio = new Audio(url);
-      currentAudio.playbackRate = 0.78;
+      currentAudio.playbackRate = 0.85;
       status.textContent = "🔊 Đang đọc...";
       currentAudio.onended = () => { status.textContent = "🔊 Đã đọc xong"; };
       currentAudio.onerror = () => {
@@ -150,7 +150,7 @@
       };
       setTimeout(() => { if (currentAudio) currentAudio.play().catch(() => {
         status.textContent = "👉 Bấm OK trên remote để nghe nhé!";
-      }); }, 900);
+      }); }, 400);
     }
 
     function render() {
