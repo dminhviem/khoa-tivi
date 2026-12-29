@@ -136,6 +136,61 @@
       background: #0284c7;
       border-color: #38bdf8;
     }
+  
+    /* Fix căn giữa chuẩn, không gãy dòng ngang, dời nút Làm mới */
+    .stage {
+      padding-left: 40px !important;
+      padding-right: 40px !important;
+      align-items: center !important;
+      text-align: center !important;
+    }
+    .visual-list {
+      max-width: 92% !important;
+      width: 100% !important;
+      align-items: center !important;
+    }
+    .visual-line {
+      white-space: nowrap !important;
+      text-align: center !important;
+      font-size: 38px !important;
+      width: auto !important;
+      max-width: none !important;
+    }
+    .diag-box {
+      margin: 14px auto !important;
+      max-width: 90% !important;
+    }
+    .btn-reload {
+      bottom: 62px !important;
+      right: 22px !important;
+    }
+    .timer-bar {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      margin: 14px 0;
+    }
+    .timer-btn {
+      background: #1e293b;
+      color: #fff;
+      border: 2px solid #38bdf8;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-size: 24px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .timer-btn.active {
+      background: #0284c7;
+      border-color: #fde047;
+      color: #fde047;
+    }
+    .timer-display {
+      font-size: 32px;
+      font-weight: 800;
+      color: #fde047;
+      margin-bottom: 10px;
+    }
   </style>
 </head>
 <body>
@@ -405,6 +460,36 @@
         forceReloadTV();
       }
     });
+
+  
+    let quizTimerInterval = null;
+    let quizTimeLeft = 0;
+    let quizBonusPoints = 10;
+
+    function startQuizTimer(minutes, pts) {
+      if (quizTimerInterval) clearInterval(quizTimerInterval);
+      quizTimeLeft = minutes * 60;
+      quizBonusPoints = pts;
+      updateTimerUI();
+      quizTimerInterval = setInterval(() => {
+        quizTimeLeft--;
+        if (quizTimeLeft <= 0) {
+          clearInterval(quizTimerInterval);
+          quizTimerInterval = null;
+          quizTimeLeft = 0;
+        }
+        updateTimerUI();
+      }, 1000);
+    }
+
+    function updateTimerUI() {
+      const el = document.getElementById("quiz-timer-display");
+      if (!el) return;
+      const m = Math.floor(quizTimeLeft / 60);
+      const s = quizTimeLeft % 60;
+      const ss = s < 10 ? "0" + s : s;
+      el.innerText = quizTimeLeft > 0 ? `⏱️ ${m}:${ss} (+${quizBonusPoints} điểm)` : "⏰ Hết giờ rồi!";
+    }
 
   </script>
   <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới (0)</button>
