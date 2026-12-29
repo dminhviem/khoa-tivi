@@ -3,52 +3,53 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Điều Khiển Tivi Phòng Khách</title>
+  <title>Điều Khiển Tivi Phòng Khách V14</title>
   <style>
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     body { margin: 0; background: #0f172a; color: #f8fafc; padding: 16px; }
     .container { max-width: 440px; margin: 0 auto; }
-    h1 { font-size: 22px; margin: 4px 0 16px; text-align: center; color: #facc15; }
+    h1 { font-size: 21px; margin: 4px 0 16px; text-align: center; color: #facc15; }
     .card { background: #1e293b; border-radius: 18px; padding: 16px; margin-bottom: 14px; border: 1px solid #334155; }
-    .status { font-size: 18px; font-weight: bold; margin-bottom: 12px; }
-    .row { display: flex; gap: 10px; margin-top: 10px; }
-    button { flex: 1; padding: 12px; border: none; border-radius: 12px; font-size: 15px; font-weight: bold; cursor: pointer; }
+    .status { font-size: 17px; font-weight: bold; margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; margin-top: 10px; align-items: center; }
+    button { flex: 1; padding: 11px; border: none; border-radius: 12px; font-size: 14px; font-weight: bold; cursor: pointer; }
     .btn-lock { background: #ef4444; color: #fff; }
     .btn-unlock { background: #22c55e; color: #052e16; }
     .btn-add { background: #3b82f6; color: #fff; }
     .btn-sub { background: #f97316; color: #fff; }
     .btn-send { background: #facc15; color: #0f172a; width: 100%; margin-top: 10px; }
     .btn-sched { background: #10b981; color: #052e16; }
-    .btn-clear { background: #475569; color: #fff; flex: 0 0 90px; }
+    .btn-clear { background: #475569; color: #fff; flex: 0 0 84px; }
     .btn-scan { background: #8b5cf6; color: #fff; width: 100%; margin-top: 8px; }
     .btn-img { background: #0284c7; color: #fff; width: 100%; margin-top: 8px; }
-    .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; flex: 0 0 auto; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; flex: 0 0 auto; }
     .btn-edit { background: #3b82f6; color: #fff; }
     .btn-del { background: #ef4444; color: #fff; }
-    label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 6px; margin-top: 10px; }
-    input, select, textarea { width: 100%; padding: 11px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; }
+    .btn-star { background: #f59e0b; color: #0f172a; }
+    label { display: block; font-size: 13px; color: #94a3b8; margin-bottom: 5px; margin-top: 10px; }
+    input, select, textarea { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 14px; }
     .custom-time { display: flex; gap: 8px; margin-top: 10px; }
     .custom-time input { flex: 1; }
-    .custom-time button { flex: 0 0 110px; background: #8b5cf6; color: #fff; }
+    .custom-time button { flex: 0 0 100px; background: #8b5cf6; color: #fff; }
     .note { font-size: 12px; color: #94a3b8; margin-top: 6px; }
+    .ack-badge { font-size: 13px; color: #4ade80; font-weight: bold; margin-top: 8px; background: rgba(34,197,94,0.12); padding: 8px 10px; border-radius: 10px; border: 1px solid rgba(34,197,94,0.3); }
     .scan-status { font-size: 13px; color: #facc15; margin-top: 8px; text-align: center; font-weight: bold; }
     .preview-box { margin-top: 10px; text-align: center; display: none; }
-    .preview-box img { max-width: 100%; max-height: 180px; border-radius: 10px; border: 2px solid #38bdf8; }
-    .kid-item {
-      background: #0f172a; border: 1px solid #334155; border-radius: 12px;
-      padding: 12px; margin-top: 10px;
-    }
-    .kid-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .kid-name { font-weight: bold; color: #facc15; font-size: 16px; }
-    .kid-actions { display: flex; gap: 6px; }
-    .kid-text { font-size: 13px; color: #cbd5e1; white-space: pre-wrap; margin-top: 8px; line-height: 1.45; }
-    .kid-badge { font-size: 11px; background: #0284c7; color: #fff; padding: 2px 7px; border-radius: 99px; margin-left: 6px; }
+    .preview-box img { max-width: 100%; max-height: 160px; border-radius: 10px; border: 2px solid #38bdf8; }
+    .item-box { background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 11px; margin-top: 10px; }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .item-title { font-weight: bold; color: #facc15; font-size: 15px; }
+    .item-actions { display: flex; gap: 6px; }
+    .item-text { font-size: 13px; color: #cbd5e1; white-space: pre-wrap; margin-top: 6px; line-height: 1.4; }
+    .badge { font-size: 11px; background: #0284c7; color: #fff; padding: 2px 7px; border-radius: 99px; margin-left: 6px; }
     details summary { font-size: 13px; color: #38bdf8; cursor: pointer; margin-top: 10px; }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>📱 Điều Khiển Tivi Phòng Khách</h1>
+
+    <!-- 1. Khóa / Mở & Giờ -->
     <div class="card">
       <div class="status" id="status-text">Đang kết nối Firebase...</div>
       <div class="row" style="margin-top:0;">
@@ -69,27 +70,58 @@
       </div>
     </div>
 
-    
+    <!-- 2. Bảng Sao Chăm Ngoan -->
+    <div class="card">
+      <div style="font-weight: bold; font-size: 16px;">⭐ Sao Chăm Ngoan (Đổi giờ xem Tivi)</div>
+      <div class="note">Quy ước: 5 ⭐ = đổi được +30 phút xem Tivi.</div>
+      <div id="stars-list" style="margin-top: 8px;"></div>
+    </div>
+
+    <!-- 3. Tự động khóa giờ học -->
     <div class="card">
       <div style="font-weight: bold; font-size: 16px;">⏰ Tự động khóa giờ học (Thứ 2 - Thứ 6)</div>
-      <div class="row" style="align-items:center; margin-top:10px;">
+      <div class="row" style="margin-top:8px;">
         <label style="margin:0; flex:1; color:#f8fafc; font-size:14px;">
           <input type="checkbox" id="auto-lock-enabled" style="width:auto; margin-right:6px;" /> Bật tự động khóa
         </label>
       </div>
       <div class="row">
-        <div style="flex:1;">
-          <label>Bắt đầu khóa</label>
-          <input id="auto-lock-start" type="time" value="19:00" />
-        </div>
-        <div style="flex:1;">
-          <label>Mở khóa lúc</label>
-          <input id="auto-lock-end" type="time" value="21:00" />
-        </div>
+        <div style="flex:1;"><label>Bắt đầu khóa</label><input id="auto-lock-start" type="time" value="19:00" /></div>
+        <div style="flex:1;"><label>Mở khóa lúc</label><input id="auto-lock-end" type="time" value="21:00" /></div>
       </div>
-      <button class="btn-sched" style="width:100%; margin-top:12px;" onclick="saveAutoLock()">💾 Lưu lịch tự khóa</button>
+      <button class="btn-sched" style="width:100%; margin-top:10px;" onclick="saveAutoLock()">💾 Lưu lịch tự khóa</button>
     </div>
 
+    <!-- 4. Lời nhắc ngay + Xác nhận ngược -->
+    <div class="card">
+      <div style="font-weight: bold; font-size: 16px;">💬 Gửi lời nhắc lên Tivi (Đọc 5 lần)</div>
+      <label>Đối tượng</label>
+      <select id="rem-target">
+        <option value="Nhắc ông bà">Nhắc ông bà</option>
+        <option value="Nhắc con">Nhắc con</option>
+      </select>
+      <label>Nội dung</label>
+      <textarea id="rem-text" rows="2" placeholder="Ví dụ: Đến giờ uống thuốc rồi ạ"></textarea>
+      <button class="btn-send" onclick="sendReminder()">Gửi lời nhắc (Đọc 5 lần)</button>
+      <div id="ack-status" class="ack-badge" style="display:none;"></div>
+    </div>
+
+    <!-- 5. Lời nhắc định kỳ hàng ngày -->
+    <div class="card">
+      <div style="font-weight: bold; font-size: 16px;">🔁 Lời nhắc định kỳ hàng ngày</div>
+      <div class="row">
+        <input id="daily-time" type="time" value="18:45" style="flex:0 0 110px;" />
+        <select id="daily-target" style="flex:1;">
+          <option value="Nhắc con">Nhắc con</option>
+          <option value="Nhắc ông bà">Nhắc ông bà</option>
+        </select>
+      </div>
+      <input id="daily-text" style="margin-top:8px;" placeholder="Ví dụ: Còn 15 phút nữa là đến giờ học!" />
+      <button class="btn-add" style="width:100%; margin-top:8px;" onclick="addDailyReminder()">➕ Thêm nhắc định kỳ</button>
+      <div id="daily-list" style="margin-top: 8px;"></div>
+    </div>
+
+    <!-- 6. Thời khóa biểu các bé -->
     <div class="card">
       <div style="font-weight: bold; font-size: 16px;">📚 Thời khóa biểu các bé (Tự xoay vòng)</div>
       <div class="custom-time" style="align-items:center;">
@@ -101,62 +133,48 @@
 
       <details>
         <summary>⚙️ Cài đặt Gemini API Key (Chỉ lưu trên máy này)</summary>
-        <label>Dán mã Gemini API Key (AIza...)</label>
         <div class="custom-time">
           <input id="gemini-key" type="password" placeholder="AIza..." />
           <button onclick="saveApiKey()" style="background:#10b981; color:#052e16;">Lưu Key</button>
         </div>
-        <div class="note">Key chỉ lưu trong bộ nhớ trình duyệt trên điện thoại bạn, không tải lên GitHub.</div>
       </details>
 
       <label>Tên bé</label>
       <input id="kid-name" placeholder="Ví dụ: Bé Bắp / Lớp 1 / Lớp 4..." />
 
-      <!-- 2 Lựa chọn -->
       <input type="file" id="tkb-img-raw" accept="image/*" style="display:none;" onchange="handleDirectImage(event)" />
-      <button class="btn-img" onclick="document.getElementById('tkb-img-raw').click()">🖼️ Lựa chọn 1: Dùng ảnh có sẵn (Chiếu nguyên ảnh lên Tivi)</button>
+      <button class="btn-img" onclick="document.getElementById('tkb-img-raw').click()">🖼️ Lựa chọn 1: Dùng ảnh có sẵn (Chiếu nguyên ảnh)</button>
 
       <input type="file" id="tkb-file-ai" accept="image/*" style="display:none;" onchange="handleScanImage(event)" />
-      <button class="btn-scan" onclick="triggerScan()">📷 Lựa chọn 2: Chụp ảnh TKB (AI đọc thành bảng chữ gọn)</button>
+      <button class="btn-scan" onclick="triggerScan()">📷 Lựa chọn 2: Chụp ảnh TKB (AI đọc thành bảng chữ)</button>
 
       <div id="preview-box" class="preview-box">
         <img id="preview-img" src="" alt="Preview" />
-        <div class="note">Ảnh đã sẵn sàng! Nhập Tên bé rồi bấm <b>Thêm / Lưu bé</b>.</div>
       </div>
-
       <div id="scan-status" class="scan-status"></div>
 
-      <label>Hoặc nhập / sửa chữ thủ công (chỉ dùng khi không dùng ảnh)</label>
-      <textarea id="kid-text" rows="4" placeholder="Dùng khi quét AI hoặc tự gõ bài tập tối nay..."></textarea>
+      <label>Hoặc nhập / sửa chữ thủ công</label>
+      <textarea id="kid-text" rows="3" placeholder="Thứ 2: Toán | Tiếng Việt..."></textarea>
 
       <div class="row">
         <button class="btn-sched" id="btn-save-kid" onclick="saveKid()">➕ Thêm / Lưu bé</button>
         <button class="btn-clear" onclick="resetKidForm()">Hủy</button>
       </div>
-
-      <div id="kids-list" style="margin-top: 12px;"></div>
+      <div id="kids-list" style="margin-top: 10px;"></div>
     </div>
 
+    <!-- 7. Đổi hình nền màn hình khóa -->
     <div class="card">
-      <div style="font-weight: bold; font-size: 16px;">💬 Gửi lời nhắc lên Tivi (Đọc 5 lần)</div>
-      <label>Đối tượng</label>
-      <select id="rem-target">
-        <option value="Nhắc ông bà">Nhắc ông bà</option>
-        <option value="Nhắc con">Nhắc con</option>
-      </select>
-      <label>Nội dung</label>
-      <textarea id="rem-text" rows="2" placeholder="Ví dụ: Đến giờ uống thuốc rồi ạ"></textarea>
-      <div class="note">Mẹo: Bấm biểu tượng Micro 🎙️ trên bàn phím điện thoại để đọc thành chữ.</div>
-      <button class="btn-send" onclick="sendReminder()">Gửi lời nhắc (Đọc 5 lần)</button>
-    </div>
-
-    <div class="card">
-      <div style="font-weight: bold; font-size: 16px;">▶️ Gửi link YouTube lên Tivi</div>
-      <label>Dán link hoặc ID video YouTube</label>
-      <input id="yt-input" placeholder="Dán link youtube..." />
-      <button class="btn-add" style="width:100%; margin-top:10px;" onclick="changeVideo()">Gửi lên Tivi</button>
+      <div style="font-weight: bold; font-size: 16px;">🖼️ Đổi hình nền màn hình khóa Tivi</div>
+      <input type="file" id="bg-file" accept="image/*" style="display:none;" onchange="handleBgUpload(event)" />
+      <div class="row">
+        <button class="btn-img" onclick="document.getElementById('bg-file').click()">Chọn ảnh nền mới</button>
+        <button class="btn-clear" style="flex:0 0 130px;" onclick="resetBg()">Về nền CR7</button>
+      </div>
+      <div id="bg-status" class="note"></div>
     </div>
   </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <script>
@@ -174,184 +192,252 @@
     const tvRef = firebase.database().ref('livingroom_tv');
     let currentMinutes = 0;
     let kidsCache = {};
+    let starsCache = {};
+    let dailyCache = {};
     let editingKidId = null;
     let currentImageData = "";
 
     const savedKey = localStorage.getItem('gemini_api_key') || '';
     if (savedKey) document.getElementById('gemini-key').value = savedKey;
-
     function saveApiKey() {
       const k = document.getElementById('gemini-key').value.trim();
       if (!k) return alert('Bạn chưa dán mã API Key!');
       localStorage.setItem('gemini_api_key', k);
-      alert('Đã lưu Gemini API Key trên máy này!');
-    }
-
-    // Lựa chọn 1: Nén nhẹ ảnh có sẵn để chiếu nguyên gốc lên Tivi
-    function handleDirectImage(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const statusEl = document.getElementById('scan-status');
-      statusEl.textContent = '⏳ Đang nén nhẹ ảnh để chiếu lên Tivi...';
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          const MAX_W = 1280;
-          let w = img.width, h = img.height;
-          if (w > MAX_W) { h = Math.round(h * MAX_W / w); w = MAX_W; }
-          canvas.width = w; canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          currentImageData = canvas.toDataURL('image/jpeg', 0.78);
-          document.getElementById('preview-img').src = currentImageData;
-          document.getElementById('preview-box').style.display = 'block';
-          document.getElementById('kid-text').value = '';
-          statusEl.textContent = '✅ Đã chọn ảnh! Bấm "Thêm / Lưu bé" để chiếu lên Tivi.';
-        };
-        img.src = e.target.result;
-      };
-      reader.readAsDataURL(file);
-      event.target.value = '';
-    }
-
-    // Lựa chọn 2: AI đọc chữ
-    function triggerScan() {
-      const k = localStorage.getItem('gemini_api_key') || document.getElementById('gemini-key').value.trim();
-      if (!k) {
-        alert('Bạn bấm vào mục "⚙️ Cài đặt Gemini API Key" ở ngay trên, dán Key vào rồi bấm Lưu Key trước nhé!');
-        return;
-      }
-      document.getElementById('tkb-file-ai').click();
-    }
-
-    async function handleScanImage(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const apiKey = localStorage.getItem('gemini_api_key') || document.getElementById('gemini-key').value.trim();
-      const statusEl = document.getElementById('scan-status');
-      statusEl.textContent = '⏳ AI đang đọc ảnh...';
-      currentImageData = "";
-      document.getElementById('preview-box').style.display = 'none';
-
-      try {
-        const base64Data = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result.split(',')[1]);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-
-        const prompt = "Đọc thời khóa biểu trong ảnh và trình bày ngắn gọn bằng tiếng Việt theo dạng:\nThứ 2: Môn 1 | Môn 2 | Môn 3 | Môn 4\nThứ 3: ...\nThứ 4: ...\nThứ 5: ...\nThứ 6: ...\nChỉ trả về đúng các dòng đó, không giải thích thêm.";
-
-        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [{
-              parts: [
-                { text: prompt },
-                { inline_data: { mime_type: file.type || 'image/jpeg', data: base64Data } }
-              ]
-            }]
-          })
-        });
-
-        const json = await res.json();
-        if (json.error) {
-          statusEl.textContent = '❌ Lỗi API: ' + (json.error.message || 'Kiểm tra lại API Key');
-          return;
-        }
-        const text = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (!text) {
-          statusEl.textContent = '⚠️ Không đọc được chữ trong ảnh, bạn thử chụp rõ hơn nhé.';
-          return;
-        }
-        document.getElementById('kid-text').value = text;
-        statusEl.textContent = '✅ AI đọc xong! Kiểm tra lại rồi bấm "Thêm / Lưu bé".';
-      } catch (err) {
-        statusEl.textContent = '❌ Lỗi kết nối: ' + err.message;
-      } finally {
-        event.target.value = '';
-      }
-    }
-
-    tvRef.on('value', (snap) => {
-      const data = snap.val();
-      if (!data) return;
-      currentMinutes = data.remainingMinutes || 0;
-      document.getElementById('status-text').textContent = data.locked
-        ? '🔒 Tivi đang khóa (Còn ' + currentMinutes + ' phút)'
-        : '🟢 Đang mở (Còn ' + currentMinutes + ' phút)';
-      if (typeof data.scheduleSlideSeconds === 'number') {
-        document.getElementById('slide-sec').value = data.scheduleSlideSeconds;
-      }
-      
-      if (data.autoLock) {
-        document.getElementById('auto-lock-enabled').checked = !!data.autoLock.enabled;
-        if (data.autoLock.start) document.getElementById('auto-lock-start').value = data.autoLock.start;
-        if (data.autoLock.end) document.getElementById('auto-lock-end').value = data.autoLock.end;
-      }
-
-      kidsCache = data.schedules || {};
-      renderKidsList();
-    });
-
-    function renderKidsList() {
-      const container = document.getElementById('kids-list');
-      const keys = Object.keys(kidsCache);
-      if (keys.length === 0) {
-        container.innerHTML = '<div class="note">Chưa có bé nào. Nhập tên bé ở trên rồi chọn ảnh hoặc quét AI.</div>';
-        return;
-      }
-      container.innerHTML = keys.map(id => {
-        const k = kidsCache[id];
-        const isImg = !!k.imageUrl;
-        return `
-          <div class="kid-item">
-            <div class="kid-head">
-              <div class="kid-name">🎒 ${escapeHtml(k.name || 'Không tên')}${isImg ? '<span class="kid-badge">Ảnh đẹp</span>' : ''}</div>
-              <div class="kid-actions">
-                <button class="btn-sm btn-edit" onclick="editKid('${id}')">Sửa</button>
-                <button class="btn-sm btn-del" onclick="deleteKid('${id}')">Xóa</button>
-              </div>
-            </div>
-            ${isImg ? `<img src="${k.imageUrl}" style="width:100%; border-radius:8px; margin-top:8px;" />` : `<div class="kid-text">${escapeHtml(k.text || '')}</div>`}
-          </div>`;
-      }).join('');
+      alert('Đã lưu Gemini API Key!');
     }
 
     function escapeHtml(str) {
       return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s]));
     }
 
-    function saveSlideSeconds() {
-      const sec = Math.max(3, parseInt(document.getElementById('slide-sec').value, 10) || 10);
-      tvRef.update({ scheduleSlideSeconds: sec }).then(() => alert('Đã lưu tốc độ đổi slide: ' + sec + ' giây!'));
+    function compressImage(file, maxW, quality, cb) {
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let w = img.width, h = img.height;
+          if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          cb(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
     }
 
+    function handleDirectImage(e) {
+      const file = e.target.files[0]; if (!file) return;
+      document.getElementById('scan-status').textContent = '⏳ Đang nén ảnh...';
+      compressImage(file, 1280, 0.78, dataUrl => {
+        currentImageData = dataUrl;
+        document.getElementById('preview-img').src = dataUrl;
+        document.getElementById('preview-box').style.display = 'block';
+        document.getElementById('kid-text').value = '';
+        document.getElementById('scan-status').textContent = '✅ Đã chọn ảnh! Bấm "Thêm / Lưu bé".';
+      });
+      e.target.value = '';
+    }
+
+    function handleBgUpload(e) {
+      const file = e.target.files[0]; if (!file) return;
+      document.getElementById('bg-status').textContent = '⏳ Đang tải ảnh nền lên Tivi...';
+      compressImage(file, 1280, 0.75, dataUrl => {
+        tvRef.update({ customBg: dataUrl }).then(() => {
+          document.getElementById('bg-status').textContent = '✅ Đã đổi hình nền Tivi thành công!';
+        });
+      });
+      e.target.value = '';
+    }
+
+    function resetBg() {
+      tvRef.update({ customBg: '' }).then(() => {
+        document.getElementById('bg-status').textContent = '✅ Đã quay về hình nền CR7 mặc định.';
+      });
+    }
+
+    function triggerScan() {
+      const k = localStorage.getItem('gemini_api_key') || document.getElementById('gemini-key').value.trim();
+      if (!k) return alert('Mở mục "⚙️ Cài đặt Gemini API Key" để dán Key trước nhé!');
+      document.getElementById('tkb-file-ai').click();
+    }
+
+    async function handleScanImage(event) {
+      const file = event.target.files[0]; if (!file) return;
+      const apiKey = localStorage.getItem('gemini_api_key') || document.getElementById('gemini-key').value.trim();
+      const statusEl = document.getElementById('scan-status');
+      statusEl.textContent = '⏳ AI đang đọc ảnh...';
+      currentImageData = "";
+      document.getElementById('preview-box').style.display = 'none';
+      try {
+        const base64Data = await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result.split(',')[1]);
+          r.onerror = reject;
+          r.readAsDataURL(file);
+        });
+        const prompt = "Đọc thời khóa biểu trong ảnh và trình bày ngắn gọn bằng tiếng Việt theo dạng:\nThứ 2: Môn 1 | Môn 2 | Môn 3 | Môn 4\nThứ 3: ...\nThứ 4: ...\nThứ 5: ...\nThứ 6: ...\nChỉ trả về đúng các dòng đó.";
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: file.type || 'image/jpeg', data: base64Data } }] }] })
+        });
+        const json = await res.json();
+        if (json.error) { statusEl.textContent = '❌ Lỗi API: ' + json.error.message; return; }
+        const text = json.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+        if (!text) { statusEl.textContent = '⚠️ Không đọc được chữ.'; return; }
+        document.getElementById('kid-text').value = text;
+        statusEl.textContent = '✅ AI đọc xong! Bấm "Thêm / Lưu bé".';
+      } catch (err) {
+        statusEl.textContent = '❌ Lỗi kết nối: ' + err.message;
+      } finally { event.target.value = ''; }
+    }
+
+    tvRef.on('value', (snap) => {
+      const data = snap.val(); if (!data) return;
+      currentMinutes = data.remainingMinutes || 0;
+      document.getElementById('status-text').textContent = data.locked
+        ? '🔒 Tivi đang khóa (Còn ' + currentMinutes + ' phút)'
+        : '🟢 Đang mở (Còn ' + currentMinutes + ' phút)';
+      if (typeof data.scheduleSlideSeconds === 'number') document.getElementById('slide-sec').value = data.scheduleSlideSeconds;
+      if (data.autoLock) {
+        document.getElementById('auto-lock-enabled').checked = !!data.autoLock.enabled;
+        if (data.autoLock.start) document.getElementById('auto-lock-start').value = data.autoLock.start;
+        if (data.autoLock.end) document.getElementById('auto-lock-end').value = data.autoLock.end;
+      }
+      const ackEl = document.getElementById('ack-status');
+      if (data.reminder && data.reminder.ackedAt && !data.reminder.active) {
+        ackEl.style.display = 'block';
+        ackEl.textContent = '✅ ' + (data.reminder.target || 'Ở nhà') + ' đã bấm xác nhận xem lúc ' + new Date(data.reminder.ackedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      } else if (data.reminder && data.reminder.active) {
+        ackEl.style.display = 'block';
+        ackEl.textContent = '⏳ Đang hiển thị lời nhắc trên Tivi... (Chờ bấm OK)';
+      } else {
+        ackEl.style.display = 'none';
+      }
+      kidsCache = data.schedules || {};
+      starsCache = data.stars || {};
+      dailyCache = data.dailyReminders || {};
+      renderKidsList();
+      renderStarsList();
+      renderDailyList();
+    });
+
+    function renderStarsList() {
+      const el = document.getElementById('stars-list');
+      const keys = Object.keys(kidsCache);
+      if (keys.length === 0) {
+        el.innerHTML = '<div class="note">Thêm bé ở mục Thời khóa biểu bên dưới để bắt đầu tích sao nhé!</div>';
+        return;
+      }
+      el.innerHTML = keys.map(id => {
+        const name = kidsCache[id].name || 'Bé';
+        const count = starsCache[id] || 0;
+        const starsStr = count > 0 ? '⭐'.repeat(Math.min(count, 10)) + (count > 10 ? ' (' + count + ')' : '') : 'Chưa có sao';
+        return `
+          <div class="item-box">
+            <div class="item-head">
+              <div class="item-title">🎒 ${escapeHtml(name)}</div>
+              <div class="item-actions">
+                <button class="btn-sm btn-sub" onclick="updateStar('${id}', -1)">-1</button>
+                <button class="btn-sm btn-star" onclick="updateStar('${id}', 1)">+1 ⭐</button>
+                <button class="btn-sm btn-sched" onclick="redeemStars('${id}')" ${count < 5 ? 'style="opacity:0.45;"' : ''}>Đổi 30p</button>
+              </div>
+            </div>
+            <div class="item-text">${starsStr} (${count} sao)</div>
+          </div>`;
+      }).join('');
+    }
+
+    function updateStar(id, delta) {
+      const next = Math.max(0, (starsCache[id] || 0) + delta);
+      tvRef.child('stars/' + id).set(next);
+    }
+
+    function redeemStars(id) {
+      const count = starsCache[id] || 0;
+      if (count < 5) return alert('Cần đủ 5 sao mới đổi được 30 phút xem Tivi nhé!');
+      if (!confirm('Đổi 5 sao của ' + (kidsCache[id]?.name || 'bé') + ' lấy +30 phút xem Tivi?')) return;
+      tvRef.child('stars/' + id).set(count - 5);
+      tvRef.update({ remainingMinutes: currentMinutes + 30, locked: false });
+    }
+
+    function renderDailyList() {
+      const el = document.getElementById('daily-list');
+      const keys = Object.keys(dailyCache);
+      if (keys.length === 0) {
+        el.innerHTML = '<div class="note">Chưa có nhắc định kỳ nào.</div>';
+        return;
+      }
+      el.innerHTML = keys.map(id => {
+        const d = dailyCache[id];
+        return `
+          <div class="item-box">
+            <div class="item-head">
+              <div class="item-title">⏰ ${escapeHtml(d.time)} — ${escapeHtml(d.target || 'Nhắc nhở')}</div>
+              <button class="btn-sm btn-del" onclick="tvRef.child('dailyReminders/${id}').remove()">Xóa</button>
+            </div>
+            <div class="item-text">${escapeHtml(d.text || '')}</div>
+          </div>`;
+      }).join('');
+    }
+
+    function addDailyReminder() {
+      const time = document.getElementById('daily-time').value;
+      const target = document.getElementById('daily-target').value;
+      const text = document.getElementById('daily-text').value.trim();
+      if (!time || !text) return alert('Nhập đủ giờ và nội dung nhắc nhé!');
+      tvRef.child('dailyReminders/dr_' + Date.now()).set({ time, target, text, enabled: true });
+      document.getElementById('daily-text').value = '';
+    }
+
+    function renderKidsList() {
+      const container = document.getElementById('kids-list');
+      const keys = Object.keys(kidsCache);
+      if (keys.length === 0) {
+        container.innerHTML = '<div class="note">Chưa có bé nào.</div>';
+        return;
+      }
+      container.innerHTML = keys.map(id => {
+        const k = kidsCache[id];
+        const isImg = !!k.imageUrl;
+        return `
+          <div class="item-box">
+            <div class="item-head">
+              <div class="item-title">🎒 ${escapeHtml(k.name || 'Không tên')}${isImg ? '<span class="badge">Ảnh đẹp</span>' : ''}</div>
+              <div class="item-actions">
+                <button class="btn-sm btn-edit" onclick="editKid('${id}')">Sửa</button>
+                <button class="btn-sm btn-del" onclick="deleteKid('${id}')">Xóa</button>
+              </div>
+            </div>
+            ${isImg ? `<img src="${k.imageUrl}" style="width:100%; border-radius:8px; margin-top:8px;" />` : `<div class="item-text">${escapeHtml(k.text || '')}</div>`}
+          </div>`;
+      }).join('');
+    }
+
+    function saveSlideSeconds() {
+      const sec = Math.max(3, parseInt(document.getElementById('slide-sec').value, 10) || 10);
+      tvRef.update({ scheduleSlideSeconds: sec }).then(() => alert('Đã lưu: ' + sec + ' giây!'));
+    }
+    function saveAutoLock() {
+      const enabled = document.getElementById('auto-lock-enabled').checked;
+      const start = document.getElementById('auto-lock-start').value || '19:00';
+      const end = document.getElementById('auto-lock-end').value || '21:00';
+      tvRef.child('autoLock').set({ enabled, start, end, days: [1,2,3,4,5] })
+        .then(() => alert('Đã lưu lịch tự khóa T2-T6: ' + start + ' → ' + end));
+    }
     function saveKid() {
       const name = document.getElementById('kid-name').value.trim();
       const text = document.getElementById('kid-text').value.trim();
       if (!name) return alert('Nhập tên bé nhé!');
-      if (!currentImageData && !text) return alert('Hãy chọn 1 ảnh có sẵn hoặc nhập/quét nội dung thời khóa biểu nhé!');
+      if (!currentImageData && !text) return alert('Chọn ảnh hoặc nhập nội dung nhé!');
       const id = editingKidId || ('kid_' + Date.now());
       tvRef.child('schedules/' + id).set({
-        name,
-        text: currentImageData ? '' : text,
-        imageUrl: currentImageData || '',
-        updatedAt: Date.now()
-      }).then(() => {
-        resetKidForm();
-        document.getElementById('scan-status').textContent = '';
-        alert('Đã lưu thời khóa biểu của ' + name + ' lên Tivi!');
-      });
+        name, text: currentImageData ? '' : text, imageUrl: currentImageData || '', updatedAt: Date.now()
+      }).then(() => { resetKidForm(); document.getElementById('scan-status').textContent = ''; });
     }
-
     function editKid(id) {
-      const k = kidsCache[id];
-      if (!k) return;
+      const k = kidsCache[id]; if (!k) return;
       editingKidId = id;
       document.getElementById('kid-name').value = k.name || '';
       document.getElementById('kid-text').value = k.text || '';
@@ -359,39 +445,22 @@
         currentImageData = k.imageUrl;
         document.getElementById('preview-img').src = k.imageUrl;
         document.getElementById('preview-box').style.display = 'block';
-      } else {
-        currentImageData = "";
-        document.getElementById('preview-box').style.display = 'none';
-      }
+      } else { currentImageData = ""; document.getElementById('preview-box').style.display = 'none'; }
       document.getElementById('btn-save-kid').textContent = '💾 Lưu thay đổi';
-      document.getElementById('kid-name').focus();
     }
-
     function deleteKid(id) {
-      const k = kidsCache[id];
-      if (!confirm('Xóa thời khóa biểu của ' + (k ? k.name : 'bé này') + '?')) return;
+      if (!confirm('Xóa thời khóa biểu bé này?')) return;
       tvRef.child('schedules/' + id).remove();
+      tvRef.child('stars/' + id).remove();
       if (editingKidId === id) resetKidForm();
     }
-
     function resetKidForm() {
-      editingKidId = null;
-      currentImageData = "";
+      editingKidId = null; currentImageData = "";
       document.getElementById('kid-name').value = '';
       document.getElementById('kid-text').value = '';
       document.getElementById('preview-box').style.display = 'none';
       document.getElementById('btn-save-kid').textContent = '➕ Thêm / Lưu bé';
     }
-
-    
-    function saveAutoLock() {
-      const enabled = document.getElementById('auto-lock-enabled').checked;
-      const start = document.getElementById('auto-lock-start').value || '19:00';
-      const end = document.getElementById('auto-lock-end').value || '21:00';
-      tvRef.child('autoLock').set({ enabled, start, end, days: [1,2,3,4,5] })
-        .then(() => alert('Đã lưu lịch tự khóa Thứ 2 - Thứ 6: ' + start + ' → ' + end));
-    }
-
     function setLock(val) { tvRef.update({ locked: val }); }
     function changeMinutes(delta) {
       const next = Math.max(0, currentMinutes + delta);
@@ -399,7 +468,7 @@
     }
     function setCustomMinutes() {
       const val = parseInt(document.getElementById('custom-mins').value, 10);
-      if (isNaN(val) || val < 0) return alert('Nhập số phút hợp lệ nhé!');
+      if (isNaN(val) || val < 0) return alert('Nhập số phút hợp lệ!');
       tvRef.update({ remainingMinutes: val, locked: val <= 0 ? true : false });
       document.getElementById('custom-mins').value = '';
     }
@@ -407,16 +476,8 @@
       const target = document.getElementById('rem-target').value;
       const text = document.getElementById('rem-text').value.trim();
       if (!text) return alert('Nhập nội dung nhé!');
-      tvRef.child('reminder').set({ id: Date.now(), active: true, target, text, speak: true, repeat: 5 });
+      tvRef.child('reminder').set({ id: Date.now(), active: true, target, text, speak: true, repeat: 5, ackedAt: null });
       document.getElementById('rem-text').value = '';
-    }
-    function changeVideo() {
-      const raw = document.getElementById('yt-input').value;
-      const match = raw.match(/(?:v=|youtu\.be\/|embed\/)([A-Za-z0-9_-]{11})/);
-      const vid = match ? match[1] : raw.trim();
-      if (!vid) return;
-      tvRef.update({ videoId: vid, locked: false });
-      document.getElementById('yt-input').value = '';
     }
   </script>
 </body>
