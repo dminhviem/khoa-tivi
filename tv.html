@@ -32,7 +32,8 @@
     .opt-btn.wrong { background: #e74c3c; }
     .footer { display: flex; justify-content: space-between; align-items: center; font-size: 24px; color: #cbd5e1; }
     .hint-key { background: rgba(255,255,255,0.2); padding: 4px 12px; border-radius: 8px; color: #fff; font-weight: bold; }
-    .svg-box { margin: 14px auto; max-width: 460px; background: rgba(0,0,0,0.22); border-radius: 16px; padding: 10px; }
+    .svg-box { margin: 18px auto; width: 92%; max-width: 720px; background: rgba(0,0,0,0.25); border-radius: 20px; padding: 16px; border: 1px solid rgba(255,255,255,0.18); }
+    .svg-box svg { width: 100%; height: auto; max-height: 240px; }
     .mountain-box {
       position: fixed; right: 24px; top: 96px; width: 76px;
       background: rgba(0,0,0,0.35); border-radius: 20px; padding: 12px 8px;
@@ -124,9 +125,10 @@
         currentAudio.pause();
         currentAudio = null;
       }
-      const shortText = text.slice(0, 190);
+      const shortText = ". . " + text.slice(0, 185);
       const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=vi&q=" + encodeURIComponent(shortText);
       currentAudio = new Audio(url);
+      currentAudio.playbackRate = 0.88;
       status.textContent = "🔊 Đang đọc...";
       currentAudio.onended = () => { status.textContent = "🔊 Đã đọc xong"; };
       currentAudio.onerror = () => {
