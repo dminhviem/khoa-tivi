@@ -59,10 +59,23 @@
       imageMimeType = file.type || "image/jpeg";
       const reader = new FileReader();
       reader.onload = function(evt) {
-        const img = document.getElementById('preview');
-        img.src = evt.target.result;
-        img.style.display = 'block';
-        imageBase64 = evt.target.result.split(',')[1];
+        const tempImg = new Image();
+        tempImg.onload = function() {
+          const maxW = 900;
+          const scale = tempImg.width > maxW ? maxW / tempImg.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(tempImg.width * scale);
+          canvas.height = Math.round(tempImg.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.72);
+          const img = document.getElementById('preview');
+          img.src = compressed;
+          img.style.display = 'block';
+          imageMimeType = 'image/jpeg';
+          imageBase64 = compressed.split(',')[1];
+        };
+        tempImg.src = evt.target.result;
       };
       reader.readAsDataURL(file);
     });
@@ -82,7 +95,7 @@
 
       const btn = document.getElementById('sendBtn');
       btn.disabled = true;
-      setStatus("🤖 AI đang đọc đề và soạn bài giảng...", "loading");
+      let sec = 0; const timer = setInterval(() => { sec++; setStatus(`🤖 AI đang giải... (${sec}s)`, "loading"); }, 1000); setStatus("🤖 AI đang giải... (0s)", "loading");
 
       const prompt = `Bạn là cô giáo tiểu học cực kỳ kiên nhẫn, vui vẻ, đang dạy học sinh LỚP ${grade} ở Việt Nam.
 Hãy đọc ảnh bài tập này và tạo bài giảng gợi mở từng bước (KHÔNG đưa đáp án ngay từ đầu).
@@ -94,7 +107,7 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
     {
       "heading": "Bước 1: Đọc kỹ đề bài",
       "visual": "Mô tả ngắn gọn / phép tính / emoji minh họa",
-      "svg": "BẮT BUỘC vẽ mã SVG minh họa trực quan cho bước này (viewBox='0 0 600 200' width='100%' height='180', dùng màu sáng vàng/xanh/trắng nổi bật trên nền tối, chữ font-size lớn 20-26px, vd: sơ đồ đoạn thẳng Tổng-Hiệu, hình khối, hình vé, quả táo...). KHÔNG được để rỗng.",
+      "svg": "CHỈ vẽ mã SVG cực ngắn gọn (tối đa 5-6 hình chữ nhật/đường/chữ, viewBox='0 0 600 180', màu sáng vàng/xanh/trắng, font-size 22px) cho DUY NHẤT Bước 2 để minh họa sơ đồ bài toán. Bước 1 và Bước 3 để chuỗi rỗng \"\".",
       "speech": "Lời cô giảng tự nhiên, ấm áp, dễ hiểu (dưới 35 từ, không dùng ký hiệu toán khó đọc)"
     },
     {
@@ -152,7 +165,7 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
         console.error(err);
         setStatus("❌ Lỗi: " + err.message, "err");
       } finally {
-        btn.disabled = false;
+        clearInterval(timer); btn.disabled = false;
       }
     }
   </script>
