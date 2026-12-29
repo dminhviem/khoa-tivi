@@ -57,6 +57,31 @@
     .stage { padding-right: 110px !important; }
     .diag-box { margin: 16px auto; width: 90%; max-width: 760px; }
       .visual, .visual-line { white-space: pre-line !important; }
+  
+    /* Đưa tiêu đề Bước lên góc trên bên trái & phóng to chữ nội dung */
+    .stage {
+      position: relative !important;
+      padding-top: 90px !important;
+      padding-right: 115px !important;
+      justify-content: center !important;
+    }
+    .step-title {
+      position: absolute !important;
+      top: 16px !important;
+      left: 28px !important;
+      font-size: 30px !important;
+      text-align: left !important;
+      margin: 0 !important;
+    }
+    .visual, .visual-line {
+      white-space: pre-line !important;
+      font-size: 46px !important;
+      line-height: 1.45 !important;
+    }
+    .speech-box, .speech {
+      font-size: 30px !important;
+      line-height: 1.45 !important;
+    }
   </style>
 </head>
 <body>
@@ -303,9 +328,10 @@
       function formatVisual(v) {
       if (!v) return "";
       let s = String(v);
-      s = s.replace(/\s*\|\s*/g, "<br>");
-      s = s.replace(/\s+([A-Da-d][\.\)]\s+)/g, "<br>$1");
-      const parts = s.split("<br>").map(x => x.trim()).filter(Boolean);
+      s = s.replace(/\s*\|\s*/g, "\n");
+      s = s.replace(/\s+([A-Da-d][\.\)]\s+)/g, "\n$1");
+      s = s.replace(/\s+(\d+\s+[a-zA-ZÀ-ỹ²³]+\s*=)/g, "\n$1");
+      const parts = s.split(/\n+/).map(x => x.trim()).filter(Boolean);
       if (parts.length <= 1) return `<div class="visual">${s}</div>`;
       return `<div class="visual-list">${parts.map(p => `<div class="visual-line">${p}</div>`).join("")}</div>`;
     }
