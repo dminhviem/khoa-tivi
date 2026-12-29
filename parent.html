@@ -32,6 +32,9 @@
       <option value="5">Lớp 5</option>
     </select>
 
+    <label for="questionPick">Câu số mấy trên trang? (để trống = AI tự chọn):</label>
+    <input type="text" id="questionPick" placeholder="Ví dụ: Câu 3, Bài 5, hoặc để trống...">
+
     <label for="apiKey">Gemini API Key (tự lưu trên máy):</label>
     <input type="text" id="apiKey" placeholder="Dán AIza... vào đây">
 
@@ -89,6 +92,8 @@
     async function processAndSend() {
       const apiKey = apiKeyInput.value.trim();
       const grade = document.getElementById('grade').value;
+      const questionPick = document.getElementById('questionPick').value.trim();
+      const pickNote = questionPick ? `CHỈ tập trung giải ĐÚNG "${questionPick}" trong ảnh.` : `Nếu ảnh có nhiều câu, chọn 1 câu tiêu biểu nhất để giảng.`;
 
       if (!apiKey) return setStatus("Chưa nhập Gemini API Key!", "err");
       if (!imageBase64) return setStatus("Chưa chụp hoặc chọn ảnh bài tập!", "err");
@@ -98,7 +103,7 @@
       let sec = 0; const timer = setInterval(() => { sec++; setStatus(`🤖 AI đang giải... (${sec}s)`, "loading"); }, 1000); setStatus("🤖 AI đang giải... (0s)", "loading");
 
       const prompt = `Bạn là cô giáo tiểu học cực kỳ kiên nhẫn, vui vẻ, đang dạy học sinh LỚP ${grade} ở Việt Nam.
-Hãy đọc ảnh bài tập này và tạo bài giảng gợi mở từng bước (KHÔNG đưa đáp án ngay từ đầu).
+Hãy đọc ảnh bài tập này. ${pickNote} Sau đó tạo bài giảng gợi mở từng bước (KHÔNG đưa đáp án ngay từ đầu).
 Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
 {
   "title": "Tên bài ngắn gọn (dưới 8 từ)",
