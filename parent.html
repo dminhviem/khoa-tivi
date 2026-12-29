@@ -225,7 +225,9 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm giải thíc
       const raw = document.getElementById("manualJson").value.trim();
       if (!raw) return setStatus("Chưa dán nội dung JSON!", "err");
       try {
-        const clean = raw.replace(/```json|```/g, "").trim();
+        const first = raw.indexOf("{");
+        const last = raw.lastIndexOf("}");
+        const clean = (first !== -1 && last !== -1) ? raw.slice(first, last + 1) : raw.replace(/```json|```/g, "").trim();
         const lesson = JSON.parse(clean);
         lesson.updatedAt = Date.now();
         const fbRes = await fetch(DB_LESSON_URL, {
