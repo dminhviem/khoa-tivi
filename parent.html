@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gửi Bài Giảng Lên TV</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f7fb; margin: 0; padding: 16px; color: #222; }
+    .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-width: 500px; margin: auto; }
+    h2 { margin-top: 0; color: #1a73e8; text-align: center; }
+    label { font-weight: 600; display: block; margin: 12px 0 6px; }
+    select, input[type="file"], input[type="text"], button { width: 100%; box-sizing: border-box; padding: 12px; border-radius: 10px; border: 1px solid #ccc; font-size: 16px; }
+    button { background: #1a73e8; color: #fff; border: none; font-weight: bold; margin-top: 16px; cursor: pointer; }
+    button:disabled { background: #9bbcf3; }
+    #preview { width: 100%; max-height: 260px; object-fit: contain; border-radius: 10px; margin-top: 12px; display: none; border: 1px dashed #aaa; }
+    #status { margin-top: 14px; font-weight: 600; text-align: center; padding: 10px; border-radius: 8px; }
+    .ok { background: #e6f4ea; color: #137333; }
+    .err { background: #fce8e6; color: #c5221f; }
+    .loading { background: #e8f0fe; color: #1967d2; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>📸 Chụp Bài Tập Gửi TV</h2>
+
+    <label for="grade">Chọn lớp của bé:</label>
+    <select id="grade">
+      <option value="1">Lớp 1 (Ngắn gọn, ví dụ kẹo/quả)</option>
+      <option value="2">Lớp 2</option>
+      <option value="3">Lớp 3</option>
+      <option value="4" selected>Lớp 4 (Rõ từng bước, gợi mở)</option>
+      <option value="5">Lớp 5</option>
+    </select>
+
+    <label for="apiKey">Gemini API Key (tự lưu trên máy):</label>
+    <input type="text" id="apiKey" placeholder="Dán AIza... vào đây">
+
+    <label for="photo">Chụp hoặc chọn ảnh bài tập:</label>
+    <input type="file" id="photo" accept="image/*" capture="environment">
+    <img id="preview" alt="Ảnh xem trước">
+
+    <button id="sendBtn" onclick="processAndSend()">🚀 Phân tích & Đẩy lên TV</button>
+    <div id="status"></div>
+  </div>
+
+  <script>
+    const DB_LESSON_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/currentLesson.json";
+
+    const apiKeyInput = document.getElementById('apiKey');
+    apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
+    apiKeyInput.addEventListener('change', () => localStorage.setItem('gemini_api_key', apiKeyInput.value.trim()));
+
+    let imageBase64 = "";
+    let imageMimeType = "image/jpeg";
+
+    document.getElementById('photo').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      imageMimeType = file.type || "image/jpeg";
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const img = document.getElementById('preview');
+        img.src = evt.target.result;
+        img.style.display = 'block';
+        imageBase64 = evt.target.result.split(',')[1];
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function setStatus(msg, type) {
+      const el = document.getElementById('status');
+      el.textContent = msg;
+      el.className = type;
+    }
+
+    async function processAndSend() {
+      const apiKey = apiKeyInput.value.trim();
+      const grade = document.getElementById('grade').value;
+
+      if (!apiKey) return setStatus("Chưa nhập Gemini API Key!", "err");
+      if (!imageBase64) return setStatus("Chưa chụp hoặc chọn ảnh bài tập!", "err");
+
+      const btn = document.getElementById('sendBtn');
+      btn.disabled = true;
+      setStatus("🤖 AI đang đọc đề và soạn bài giảng...", "loading");
+
+      const prompt = `Bạn là cô giáo tiểu học cực kỳ kiên nhẫn, vui vẻ, đang dạy học sinh LỚP ${grade} ở Việt Nam.
+Hãy đọc ảnh bài tập này và tạo bài giảng gợi mở từng bước (KHÔNG đưa đáp án ngay từ đầu).
+Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
+{
+  "title": "Tên bài ngắn gọn (dưới 8 từ)",
+  "grade": ${grade},
+  "steps": [
+    {
+      "heading": "Bước 1: Đọc kỹ đề bài",
+      "visual": "Mô tả ngắn gọn / phép tính / emoji minh họa",
+      "speech": "Lời cô giảng tự nhiên, ấm áp, dễ hiểu (dưới 35 từ, không dùng ký hiệu toán khó đọc)"
+    },
+    {
+      "heading": "Bước 2: Gợi ý cách làm",
+      "visual": "...",
+      "speech": "..."
+    },
+    {
+      "heading": "Bước 3: Chốt kết quả",
+      "visual": "...",
+      "speech": "..."
+    }
+  ],
+  "quiz": {
+    "question": "1 câu hỏi trắc nghiệm ngắn kiểm tra bé hiểu bài chưa",
+    "options": ["Đáp án A", "Đáp án B", "Đáp án C"],
+    "correctIndex": 0,
+    "praise": "Lời khen khi bé chọn đúng"
+  }
+}`;
+
+      try {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`;
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: imageMimeType, data: imageBase64 } }
+              ]
+            }],
+            generationConfig: { responseMimeType: "application/json" }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || "Lỗi gọi Gemini API");
+
+        let rawText = data.candidates[0].content.parts[0].text;
+        rawText = rawText.replace(/```json|```/g, '').trim();
+        const lesson = JSON.parse(rawText);
+        lesson.updatedAt = Date.now();
+
+        const fbRes = await fetch(DB_LESSON_URL, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(lesson)
+        });
+        if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase (kiểm tra Rules)");
+
+        setStatus("✅ Đã gửi bài giảng lên TV Samsung!", "ok");
+      } catch (err) {
+        console.error(err);
+        setStatus("❌ Lỗi: " + err.message, "err");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
