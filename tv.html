@@ -301,10 +301,11 @@
     });
       function formatVisual(v) {
       if (!v) return "";
-      let s = String(v).replace(/\s*\|\s*/g, "\n");
-      s = s.replace(/\s+([A-D]\.\s+)/g, "\n$1");
-      const parts = s.split(/\n+/).map(x => x.trim()).filter(Boolean);
-      if (parts.length <= 1) return `<div class="visual">${v}</div>`;
+      let s = String(v);
+      s = s.replace(/\s*\|\s*/g, "<br>");
+      s = s.replace(/\s+([A-Da-d][\.\)]\s+)/g, "<br>$1");
+      const parts = s.split("<br>").map(x => x.trim()).filter(Boolean);
+      if (parts.length <= 1) return `<div class="visual">${s}</div>`;
       return `<div class="visual-list">${parts.map(p => `<div class="visual-line">${p}</div>`).join("")}</div>`;
     }
 
