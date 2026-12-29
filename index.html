@@ -20,7 +20,8 @@
     .btn-send { background: #facc15; color: #0f172a; width: 100%; margin-top: 10px; }
     .btn-sched { background: #10b981; color: #052e16; }
     .btn-clear { background: #475569; color: #fff; flex: 0 0 90px; }
-    .btn-scan { background: #8b5cf6; color: #fff; width: 100%; margin-top: 10px; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-scan { background: #8b5cf6; color: #fff; width: 100%; margin-top: 8px; }
+    .btn-img { background: #0284c7; color: #fff; width: 100%; margin-top: 8px; }
     .btn-sm { padding: 7px 12px; font-size: 13px; border-radius: 8px; flex: 0 0 auto; }
     .btn-edit { background: #3b82f6; color: #fff; }
     .btn-del { background: #ef4444; color: #fff; }
@@ -31,6 +32,8 @@
     .custom-time button { flex: 0 0 110px; background: #8b5cf6; color: #fff; }
     .note { font-size: 12px; color: #94a3b8; margin-top: 6px; }
     .scan-status { font-size: 13px; color: #facc15; margin-top: 8px; text-align: center; font-weight: bold; }
+    .preview-box { margin-top: 10px; text-align: center; display: none; }
+    .preview-box img { max-width: 100%; max-height: 180px; border-radius: 10px; border: 2px solid #38bdf8; }
     .kid-item {
       background: #0f172a; border: 1px solid #334155; border-radius: 12px;
       padding: 12px; margin-top: 10px;
@@ -39,6 +42,7 @@
     .kid-name { font-weight: bold; color: #facc15; font-size: 16px; }
     .kid-actions { display: flex; gap: 6px; }
     .kid-text { font-size: 13px; color: #cbd5e1; white-space: pre-wrap; margin-top: 8px; line-height: 1.45; }
+    .kid-badge { font-size: 11px; background: #0284c7; color: #fff; padding: 2px 7px; border-radius: 99px; margin-left: 6px; }
     details summary { font-size: 13px; color: #38bdf8; cursor: pointer; margin-top: 10px; }
   </style>
 </head>
@@ -85,14 +89,25 @@
       </details>
 
       <label>Tên bé</label>
-      <input id="kid-name" placeholder="Ví dụ: Bé Bắp / Minh Anh..." />
+      <input id="kid-name" placeholder="Ví dụ: Bé Bắp / Lớp 1 / Lớp 4..." />
 
-      <input type="file" id="tkb-file" accept="image/*" style="display:none;" onchange="handleScanImage(event)" />
-      <button class="btn-scan" onclick="triggerScan()">📷 Chụp / Chọn ảnh TKB (AI tự làm đẹp)</button>
+      <!-- 2 Lựa chọn -->
+      <input type="file" id="tkb-img-raw" accept="image/*" style="display:none;" onchange="handleDirectImage(event)" />
+      <button class="btn-img" onclick="document.getElementById('tkb-img-raw').click()">🖼️ Lựa chọn 1: Dùng ảnh có sẵn (Chiếu nguyên ảnh lên Tivi)</button>
+
+      <input type="file" id="tkb-file-ai" accept="image/*" style="display:none;" onchange="handleScanImage(event)" />
+      <button class="btn-scan" onclick="triggerScan()">📷 Lựa chọn 2: Chụp ảnh TKB (AI đọc thành bảng chữ gọn)</button>
+
+      <div id="preview-box" class="preview-box">
+        <img id="preview-img" src="" alt="Preview" />
+        <div class="note">Ảnh đã sẵn sàng! Nhập Tên bé rồi bấm <b>Thêm / Lưu bé</b>.</div>
+      </div>
+
       <div id="scan-status" class="scan-status"></div>
 
-      <label>Thời khóa biểu / Bài tập tối nay (mỗi dòng 1 mục)</label>
-      <textarea id="kid-text" rows="5" placeholder="- Toán: làm bài 1, 2 trang 45&#10;- Tiếng Anh: học từ mới Unit 4&#10;- Soạn sách vở ngày mai"></textarea>
+      <label>Hoặc nhập / sửa chữ thủ công (chỉ dùng khi không dùng ảnh)</label>
+      <textarea id="kid-text" rows="4" placeholder="Dùng khi quét AI hoặc tự gõ bài tập tối nay..."></textarea>
+
       <div class="row">
         <button class="btn-sched" id="btn-save-kid" onclick="saveKid()">➕ Thêm / Lưu bé</button>
         <button class="btn-clear" onclick="resetKidForm()">Hủy</button>
@@ -139,6 +154,7 @@
     let currentMinutes = 0;
     let kidsCache = {};
     let editingKidId = null;
+    let currentImageData = "";
 
     const savedKey = localStorage.getItem('gemini_api_key') || '';
     if (savedKey) document.getElementById('gemini-key').value = savedKey;
@@ -150,13 +166,43 @@
       alert('Đã lưu Gemini API Key trên máy này!');
     }
 
+    // Lựa chọn 1: Nén nhẹ ảnh có sẵn để chiếu nguyên gốc lên Tivi
+    function handleDirectImage(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('scan-status');
+      statusEl.textContent = '⏳ Đang nén nhẹ ảnh để chiếu lên Tivi...';
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const MAX_W = 1280;
+          let w = img.width, h = img.height;
+          if (w > MAX_W) { h = Math.round(h * MAX_W / w); w = MAX_W; }
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          currentImageData = canvas.toDataURL('image/jpeg', 0.78);
+          document.getElementById('preview-img').src = currentImageData;
+          document.getElementById('preview-box').style.display = 'block';
+          document.getElementById('kid-text').value = '';
+          statusEl.textContent = '✅ Đã chọn ảnh! Bấm "Thêm / Lưu bé" để chiếu lên Tivi.';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    }
+
+    // Lựa chọn 2: AI đọc chữ
     function triggerScan() {
       const k = localStorage.getItem('gemini_api_key') || document.getElementById('gemini-key').value.trim();
       if (!k) {
         alert('Bạn bấm vào mục "⚙️ Cài đặt Gemini API Key" ở ngay trên, dán Key vào rồi bấm Lưu Key trước nhé!');
         return;
       }
-      document.getElementById('tkb-file').click();
+      document.getElementById('tkb-file-ai').click();
     }
 
     async function handleScanImage(event) {
@@ -164,7 +210,9 @@
       if (!file) return;
       const apiKey = localStorage.getItem('gemini_api_key') || document.getElementById('gemini-key').value.trim();
       const statusEl = document.getElementById('scan-status');
-      statusEl.textContent = '⏳ AI đang đọc ảnh và thiết kế lại...';
+      statusEl.textContent = '⏳ AI đang đọc ảnh...';
+      currentImageData = "";
+      document.getElementById('preview-box').style.display = 'none';
 
       try {
         const base64Data = await new Promise((resolve, reject) => {
@@ -174,7 +222,7 @@
           reader.readAsDataURL(file);
         });
 
-        const prompt = "Hãy đọc toàn bộ thời khóa biểu hoặc danh sách bài tập trong ảnh này. Trình bày lại bằng tiếng Việt thật gọn gàng, đẹp mắt để hiển thị lên màn hình Tivi cho trẻ em dễ nhìn (mỗi dòng 1 mục/môn học, dùng emoji nhỏ phù hợp ở đầu dòng, bỏ các chữ thừa hoặc lời chào). Chỉ trả về đúng nội dung đã trình bày, không giải thích gì thêm.";
+        const prompt = "Đọc thời khóa biểu trong ảnh và trình bày ngắn gọn bằng tiếng Việt theo dạng:\nThứ 2: Môn 1 | Môn 2 | Môn 3 | Môn 4\nThứ 3: ...\nThứ 4: ...\nThứ 5: ...\nThứ 6: ...\nChỉ trả về đúng các dòng đó, không giải thích thêm.";
 
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: 'POST',
@@ -200,7 +248,7 @@
           return;
         }
         document.getElementById('kid-text').value = text;
-        statusEl.textContent = '✅ Đã thiết kế xong! Kiểm tra lại rồi bấm "Thêm / Lưu bé".';
+        statusEl.textContent = '✅ AI đọc xong! Kiểm tra lại rồi bấm "Thêm / Lưu bé".';
       } catch (err) {
         statusEl.textContent = '❌ Lỗi kết nối: ' + err.message;
       } finally {
@@ -226,21 +274,22 @@
       const container = document.getElementById('kids-list');
       const keys = Object.keys(kidsCache);
       if (keys.length === 0) {
-        container.innerHTML = '<div class="note">Chưa có bé nào. Nhập tên bé ở trên rồi bấm "Thêm / Lưu bé".</div>';
+        container.innerHTML = '<div class="note">Chưa có bé nào. Nhập tên bé ở trên rồi chọn ảnh hoặc quét AI.</div>';
         return;
       }
       container.innerHTML = keys.map(id => {
         const k = kidsCache[id];
+        const isImg = !!k.imageUrl;
         return `
           <div class="kid-item">
             <div class="kid-head">
-              <div class="kid-name">🎒 ${escapeHtml(k.name || 'Không tên')}</div>
+              <div class="kid-name">🎒 ${escapeHtml(k.name || 'Không tên')}${isImg ? '<span class="kid-badge">Ảnh đẹp</span>' : ''}</div>
               <div class="kid-actions">
                 <button class="btn-sm btn-edit" onclick="editKid('${id}')">Sửa</button>
                 <button class="btn-sm btn-del" onclick="deleteKid('${id}')">Xóa</button>
               </div>
             </div>
-            <div class="kid-text">${escapeHtml(k.text || '')}</div>
+            ${isImg ? `<img src="${k.imageUrl}" style="width:100%; border-radius:8px; margin-top:8px;" />` : `<div class="kid-text">${escapeHtml(k.text || '')}</div>`}
           </div>`;
       }).join('');
     }
@@ -258,14 +307,18 @@
       const name = document.getElementById('kid-name').value.trim();
       const text = document.getElementById('kid-text').value.trim();
       if (!name) return alert('Nhập tên bé nhé!');
-      if (!text) return alert('Nhập nội dung thời khóa biểu nhé!');
+      if (!currentImageData && !text) return alert('Hãy chọn 1 ảnh có sẵn hoặc nhập/quét nội dung thời khóa biểu nhé!');
       const id = editingKidId || ('kid_' + Date.now());
-      tvRef.child('schedules/' + id).set({ name, text, updatedAt: Date.now() })
-        .then(() => {
-          resetKidForm();
-          document.getElementById('scan-status').textContent = '';
-          alert('Đã lưu thời khóa biểu của ' + name + ' lên Tivi!');
-        });
+      tvRef.child('schedules/' + id).set({
+        name,
+        text: currentImageData ? '' : text,
+        imageUrl: currentImageData || '',
+        updatedAt: Date.now()
+      }).then(() => {
+        resetKidForm();
+        document.getElementById('scan-status').textContent = '';
+        alert('Đã lưu thời khóa biểu của ' + name + ' lên Tivi!');
+      });
     }
 
     function editKid(id) {
@@ -274,6 +327,14 @@
       editingKidId = id;
       document.getElementById('kid-name').value = k.name || '';
       document.getElementById('kid-text').value = k.text || '';
+      if (k.imageUrl) {
+        currentImageData = k.imageUrl;
+        document.getElementById('preview-img').src = k.imageUrl;
+        document.getElementById('preview-box').style.display = 'block';
+      } else {
+        currentImageData = "";
+        document.getElementById('preview-box').style.display = 'none';
+      }
       document.getElementById('btn-save-kid').textContent = '💾 Lưu thay đổi';
       document.getElementById('kid-name').focus();
     }
@@ -287,8 +348,10 @@
 
     function resetKidForm() {
       editingKidId = null;
+      currentImageData = "";
       document.getElementById('kid-name').value = '';
       document.getElementById('kid-text').value = '';
+      document.getElementById('preview-box').style.display = 'none';
       document.getElementById('btn-save-kid').textContent = '➕ Thêm / Lưu bé';
     }
 
