@@ -382,6 +382,9 @@ window.onerror = function(msg, url, line) {
 
     let currentLesson = null;
     let lastUpdatedAt = 0;
+    var quizWrongList = [];
+    var quizZone = 1;
+    var quizTimerFocus = 0;
     let currentIndex = 0;
     let quizFocusIndex = 0; quizAnswered = false;
 
@@ -642,9 +645,9 @@ window.onerror = function(msg, url, line) {
           quizWrongList = [];
           quizZone = 1;
           quizTimerFocus = 0;
-    let quizWrongList = [];
-    let quizZone = 1;
-    let quizTimerFocus = 0;
+    quizWrongList = [];
+    quizZone = 1;
+    quizTimerFocus = 0;
 
     function startQuizTimer(minutes, pts) {
       if (quizTimerLocked) return;
