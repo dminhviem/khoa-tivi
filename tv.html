@@ -556,6 +556,13 @@
       display: none !important;
     }
 
+  
+    .modal-focused {
+      outline: 3px solid #facc15 !important;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.9) !important;
+      transform: scale(1.03);
+    }
+
   </style>
 <script>
 window.onerror = function(msg, url, line) {
@@ -578,7 +585,7 @@ window.onerror = function(msg, url, line) {
     <button class="tv-nav-btn" id="nav-syl" onclick="openSyllabus()">📚 Học chủ đề</button>
     <button class="tv-nav-btn" id="nav-rv" onclick="openSmartReview()">🧠 Ôn tập</button>
     <button class="tv-nav-btn" id="nav-wb" onclick="openWorldMap()">🗺️ Bản đồ</button>
-    <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
+    <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><button class="tv-nav-btn" id="nav-reload" onclick="location.reload(true)">🔄 Làm mới</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
   </div>
 
 
@@ -1578,6 +1585,87 @@ window.onerror = function(msg, url, line) {
           e.preventDefault();
           e.stopPropagation();
         }
+      }
+    }, true);
+  </script>
+
+
+  <script>
+    if (typeof navIds !== "undefined" && navIds.indexOf("nav-reload") === -1) {
+      navIds.push("nav-reload");
+    }
+
+    function closeAllModals() {
+      ["syl-modal", "review-modal", "world-modal"].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) el.style.display = "none";
+      });
+      clearModalFocus();
+    }
+
+    var _origOpenSyl = window.openSyllabus;
+    if (typeof _origOpenSyl === "function") {
+      window.openSyllabus = function() { closeAllModals(); _origOpenSyl(); setTimeout(initModalFocus, 120); };
+    }
+    var _origOpenRv = window.openSmartReview;
+    if (typeof _origOpenRv === "function") {
+      window.openSmartReview = function() { closeAllModals(); _origOpenRv(); setTimeout(initModalFocus, 120); };
+    }
+    var _origOpenWb = window.openWorldMap;
+    if (typeof _origOpenWb === "function") {
+      window.openWorldMap = function() { closeAllModals(); _origOpenWb(); setTimeout(initModalFocus, 120); };
+    }
+
+    var activeModalItems = [];
+    var activeModalIdx = 0;
+
+    function getOpenModal() {
+      var ids = ["syl-modal", "review-modal", "world-modal"];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el && el.style.display === "block") return el;
+      }
+      return null;
+    }
+
+    function clearModalFocus() {
+      document.querySelectorAll(".modal-focused").forEach(function(n) { n.classList.remove("modal-focused"); });
+    }
+
+    function initModalFocus() {
+      var m = getOpenModal();
+      clearModalFocus();
+      if (!m) { activeModalItems = []; return; }
+      activeModalItems = Array.prototype.slice.call(m.querySelectorAll(".syl-item, button"));
+      activeModalIdx = 0;
+      if (activeModalItems[0]) activeModalItems[0].classList.add("modal-focused");
+    }
+
+    function moveModalFocus(delta) {
+      if (!activeModalItems.length) initModalFocus();
+      if (!activeModalItems.length) return;
+      clearModalFocus();
+      activeModalIdx = (activeModalIdx + delta + activeModalItems.length) % activeModalItems.length;
+      activeModalItems[activeModalIdx].classList.add("modal-focused");
+    }
+
+    window.addEventListener("keydown", function(e) {
+      var m = getOpenModal();
+      if (!m) return;
+      var k = e.keyCode || e.which;
+      if (k === 38 || k === 37) { // Up / Left
+        moveModalFocus(-1);
+        e.preventDefault(); e.stopPropagation();
+      } else if (k === 40 || k === 39) { // Down / Right
+        moveModalFocus(1);
+        e.preventDefault(); e.stopPropagation();
+      } else if (k === 13) { // OK / Enter
+        if (!activeModalItems.length) initModalFocus();
+        if (activeModalItems[activeModalIdx]) activeModalItems[activeModalIdx].click();
+        e.preventDefault(); e.stopPropagation();
+      } else if (k === 27 || k === 10009) { // Back / Esc
+        closeAllModals();
+        e.preventDefault(); e.stopPropagation();
       }
     }, true);
   </script>
