@@ -463,10 +463,10 @@ window.onerror = function(msg, url, line) {
           `<button class="opt-btn ${idx === quizFocusIndex ? 'focused' : ''}" id="opt-${idx}">${opt}</button>`
         ).join('');
         stage.innerHTML = `
-          <div class="timer-display" id="quiz-timer-display">Chọn mức thử thách:</div>
+          <div class="timer-display" id="quiz-timer-display">Bấm bắt đầu tính giờ (<2p: +20đ | 2-5p: +10đ | >5p: sai):</div>
           <div class="timer-bar">
-            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⚡ 2 phút (+20đ)</button>
-            <button class="timer-btn" onclick="startQuizTimer(5, 10)">🐢 5 phút (+10đ)</button>
+            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⏱ Bắt đầu tính giờ</button>
+            
           </div>
           <div class="step-title">🎮 Kiểm tra nhanh nhé!</div>
           <div class="visual" style="font-size:44px;">${q.question}</div>
@@ -781,44 +781,52 @@ window.onerror = function(msg, url, line) {
       try { if (currentAudioObj) { currentAudioObj.pause(); currentAudioObj = null; } } catch (e) {}
       try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
 
-      var done = false;
-      function finish() {
-        if (done) return;
-        done = true;
-        if (onEnd) onEnd();
-      }
-
-      // Chia nho neu cau qua dai (> 180 ky tu) vi translate_tts gioi han do dai
-      var chunk = raw.slice(0, 180);
-      var url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(chunk);
-      try {
-        var a = new Audio(url);
-        currentAudioObj = a;
-        a.onended = finish;
-        a.onerror = function() {
-          // Du phong speechSynthesis neu khong tai duoc MP3
-          try {
-            if (window.speechSynthesis) {
-              var u = new SpeechSynthesisUtterance(raw);
-              u.lang = (tl === "en") ? "en-US" : "vi-VN";
-              u.rate = (tl === "en") ? 0.88 : 0.95;
-              u.onend = finish;
-              u.onerror = finish;
-              window.speechSynthesis.speak(u);
-              setTimeout(finish, Math.max(2500, raw.length * 90));
-              return;
-            }
-          } catch (e2) {}
-          finish();
-        };
-        var p = a.play();
-        if (p && p.catch) {
-          p.catch(function() { a.onerror(); });
+      // Chia thanh nhieu doan nho (<= 160 ky tu) de doc du moi dong, khong bi cat
+      var parts = [];
+      var sentences = raw.split(/(?<=[.!?])\s+|\r?\n+/);
+      var buf = "";
+      for (var i = 0; i < sentences.length; i++) {
+        var s = sentences[i].trim();
+        if (!s) continue;
+        if ((buf + " " + s).length > 160) {
+          if (buf) parts.push(buf.trim());
+          buf = s;
+        } else {
+          buf = buf ? (buf + " " + s) : s;
         }
-        setTimeout(finish, Math.max(3000, chunk.length * 100 + 2000));
-        return;
-      } catch (e) {}
-      finish();
+      }
+      if (buf.trim()) parts.push(buf.trim());
+      if (parts.length === 0) { if (onEnd) onEnd(); return; }
+
+      var idx = 0;
+      function playNext() {
+        if (idx >= parts.length) {
+          if (onEnd) onEnd();
+          return;
+        }
+        var chunk = parts[idx++];
+        // Them khoang nghi dau cau thu nhat de loa TV Samsung khong nuot chu dau
+        var ttsText = (idx === 1) ? (", , " + chunk) : chunk;
+        var url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(ttsText);
+        var done = false;
+        function next() {
+          if (done) return;
+          done = true;
+          playNext();
+        }
+        try {
+          var a = new Audio(url);
+          currentAudioObj = a;
+          a.onended = next;
+          a.onerror = next;
+          var p = a.play();
+          if (p && p.catch) p.catch(function() { next(); });
+          setTimeout(next, Math.max(2500, ttsText.length * 100 + 1800));
+        } catch (e) {
+          next();
+        }
+      }
+      playNext();
     }
 
     function speakLessonStep(st) {
@@ -828,9 +836,20 @@ window.onerror = function(msg, url, line) {
       var visualText = st.visual || "";
 
       if (isEn && visualText && /[A-Za-z]{2,}/.test(visualText)) {
-        var enParts = visualText.split("\\n").map(function(line) {
-          return line.split(":")[0].split("=")[0].replace(/_+/g, " blank ").replace(/[\[\]{}|]+/g, " ").trim();
-        }).filter(function(p) { return /[A-Za-z]{2,}/.test(p); });
+        // Tach dung tung dong, xoa nghia tieng Viet trong ngoac (...), sau dau : hoac =
+        var enParts = visualText.split(/\r?\n/).map(function(line) {
+          var cleanLine = line
+            .replace(/\([^)]*\)/g, " ")
+            .replace(/\[[^\]]*\]/g, " ")
+            .split(":")[0]
+            .split("=")[0]
+            .replace(/_+/g, " blank ")
+            .replace(/[{}|]+/g, " ")
+            .trim();
+          return cleanLine;
+        }).filter(function(p) {
+          return /[A-Za-z]{2,}/.test(p);
+        });
         var cleanEn = enParts.join(". ");
 
         if (cleanEn) {
