@@ -299,6 +299,34 @@
       outline-offset: 4px !important;
       box-shadow: 0 0 18px rgba(253, 224, 71, 0.7) !important;
     }
+  
+    #profile-bar {
+      position: fixed;
+      top: 14px;
+      left: 16px;
+      z-index: 900;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      font-family: sans-serif;
+    }
+    .prof-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 2px solid rgba(255,255,255,0.28);
+      background: rgba(15,32,39,0.75);
+      color: #e2e8f0;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .prof-btn.active {
+      background: #2563eb;
+      border-color: #93c5fd;
+      color: #fff;
+      box-shadow: 0 0 12px rgba(59,130,246,0.55);
+    }
+
   </style>
 <script>
 window.onerror = function(msg, url, line) {
@@ -314,6 +342,12 @@ window.onerror = function(msg, url, line) {
 </script>
 </head>
 <body>
+
+  <div id="profile-bar">
+    <button class="prof-btn" id="prof-be1" onclick="setChildProfile('be1_lop1')">👶 Bé Lớp 1</button>
+    <button class="prof-btn" id="prof-be2" onclick="setChildProfile('be2_lop4')">🎒 Bé Lớp 4</button>
+  </div>
+
   <div class="header">
     <div id="lessonTitle">📚 Đang chờ bố mẹ gửi bài tập...</div>
     <div class="badge" id="stepCounter">Bước 0 / 0</div>
@@ -680,6 +714,7 @@ window.onerror = function(msg, url, line) {
           quizTimerInterval = null;
           quizAnswered = true;
           if (msgEl) msgEl.innerText = "⏰ Quá 5 phút! Mặc định chưa đúng — đáp án sẽ hiện sau 5 giây...";
+          if (typeof logQuizResultToFirebase === 'function') logQuizResultToFirebase(false, 'timeout');
           speakWithLang("Quá 5 phút rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
           setTimeout(function() {
             var q = (currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
@@ -896,5 +931,54 @@ window.onerror = function(msg, url, line) {
   </script>
   <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới</button>
   <div id="cache-toast">✅ Đã xóa cache! Đang tải bản mới...</div>
+
+  <script>
+    var FB_BASE_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap";
+    var currentChildProfile = localStorage.getItem("cogiaotv_profile") || "be2_lop4";
+
+    function updateProfileUI() {
+      var b1 = document.getElementById("prof-be1");
+      var b2 = document.getElementById("prof-be2");
+      if (b1) b1.classList.toggle("active", currentChildProfile === "be1_lop1");
+      if (b2) b2.classList.toggle("active", currentChildProfile === "be2_lop4");
+    }
+
+    function setChildProfile(pid) {
+      currentChildProfile = pid;
+      try { localStorage.setItem("cogiaotv_profile", pid); } catch (e) {}
+      updateProfileUI();
+      if (typeof speakWithLang === "function") {
+        speakWithLang(pid === "be1_lop1" ? "Chào bé lớp 1 nhé!" : "Chào bé lớp 4 nhé!", "vi");
+      }
+    }
+
+    function logQuizResultToFirebase(isCorrect, reason) {
+      try {
+        var q = (typeof currentLesson !== "undefined" && currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
+        var title = (typeof currentLesson !== "undefined" && currentLesson && currentLesson.title) ? currentLesson.title : "Bài học";
+        var now = Date.now();
+        var record = {
+          profile: currentChildProfile,
+          title: title,
+          question: q ? (q.question || "") : "",
+          isCorrect: !!isCorrect,
+          reason: reason || (isCorrect ? "correct" : "wrong"),
+          elapsedSec: window.quizElapsedSec || 0,
+          createdAt: now,
+          // Hen on tap cach quang: sai/het gio -> ngay hom sau (+1 ngay); dung -> +3 ngay
+          nextReviewAt: now + (isCorrect ? 3 : 1) * 86400000
+        };
+        var xhr = new XMLHttpRequest();
+        xhr.open("POST", FB_BASE_URL + "/history/" + currentChildProfile + ".json", true);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.send(JSON.stringify(record));
+      } catch (e) {}
+    }
+
+    window.addEventListener("load", function() {
+      updateProfileUI();
+    });
+  </script>
+
 </body>
 </html>
