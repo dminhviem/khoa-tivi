@@ -621,6 +621,10 @@ window.onerror = function(msg, url, line) {
   <script>
     const DB_SCORE_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/score.json";
     let scoreData = { level: 0, points: 0 };
+    let scoreLoaded = false;
+    let scoreLoading = false;
+    let scoreSaving = false;
+    let scoreDirty = false;
     let quizAnswered = false;
 
     function updateMountainUI() {
@@ -636,25 +640,63 @@ window.onerror = function(msg, url, line) {
     }
 
     async function loadScore() {
+      if (scoreLoaded || scoreLoading) return;
+      scoreLoading = true;
       try {
         const res = await fetch(DB_SCORE_URL + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
         const data = await res.json();
-        if (data && typeof data.level === "number") {
+        // Chỉ null biểu thị chưa có điểm. Không ghi đè dữ liệu không đọc được.
+        if (data !== null) {
+          if (!Number.isFinite(data.level) || !Number.isFinite(data.points)) return;
+          // Trước khi tải xong, scoreData chỉ chứa phần thưởng vừa nhận trên TV.
+          data.level = Math.min(10, data.level + scoreData.level);
+          data.points += scoreData.points;
           scoreData = data;
-          updateMountainUI();
         }
-      } catch (e) {}
+        scoreLoaded = true;
+        updateMountainUI();
+        if (scoreDirty) saveScore();
+      } catch (e) {
+        // Giữ phần thưởng trong bộ nhớ để thử lại khi có điểm mới.
+      } finally {
+        scoreLoading = false;
+        if (!scoreLoaded && scoreDirty) showUnsavedScore();
+      }
+    }
+
+    function showUnsavedScore() {
+      const label = document.getElementById("mPoints");
+      if (label) label.textContent = scoreData.points + "đ (chưa lưu)";
     }
 
     async function saveScore() {
+      scoreDirty = true;
       updateMountainUI();
+      if (!scoreLoaded) {
+        showUnsavedScore();
+        return loadScore();
+      }
+      if (scoreSaving) return;
+      scoreSaving = true;
       try {
-        await fetch(DB_SCORE_URL, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(scoreData)
-        });
-      } catch (e) {}
+        // Ghi tuần tự, không để lượt lưu cũ hoàn tất sau lượt mới.
+        while (scoreDirty) {
+          scoreDirty = false;
+          const res = await fetch(DB_SCORE_URL, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(scoreData)
+          });
+          if (!res.ok) throw new Error("Không lưu được điểm");
+        }
+        updateMountainUI();
+      } catch (e) {
+        scoreDirty = true;
+        showUnsavedScore();
+      } finally {
+        scoreSaving = false;
+      }
     }
 
     loadScore();
@@ -666,7 +708,7 @@ window.onerror = function(msg, url, line) {
     var quizZone = 0;
     var quizTimerFocus = 0;
     let currentIndex = 0;
-    let quizFocusIndex = 0; quizAnswered = false;
+    let quizFocusIndex = 0;
 
     let currentAudio = null;
     function speak(text) { if (typeof speakWithLang === 'function') { speakWithLang(text, 'vi'); return; }
@@ -743,9 +785,9 @@ window.onerror = function(msg, url, line) {
           `<button class="opt-btn ${idx === quizFocusIndex ? 'focused' : ''}" id="opt-${idx}">${opt}</button>`
         ).join('');
         stage.innerHTML = `
-          <div class="timer-display" id="quiz-timer-display">Bấm bắt đầu tính giờ (<2p: +20đ | 2-5p: +10đ | >5p: sai):</div>
+          <div class="timer-display" id="quiz-timer-display">Dưới 2 phút: +20đ | Từ 2 phút: +10đ | Đủ 5 phút: hết giờ</div>
           <div class="timer-bar">
-            <button class="timer-btn" onclick="startQuizTimer(2, 20)">⏱ Bắt đầu tính giờ</button>
+            <button class="timer-btn" onclick="startQuizTimer()">⏱ Bắt đầu tính giờ</button>
             
           </div>
           <div class="step-title">🎮 Kiểm tra nhanh nhé!</div>
@@ -753,7 +795,10 @@ window.onerror = function(msg, url, line) {
           <div class="options">${optsHtml}</div>
           <div class="speech" id="quizFeedback"></div>
         `;
-        speak(q.question);
+        if (quizTimerLocked) updateTimerUI();
+        showQuizFeedback();
+        applyQuizFocus();
+        if (!quizAnswered) speak(q.question);
       }
     }
 
@@ -768,6 +813,9 @@ window.onerror = function(msg, url, line) {
       } else if (quizZone === 2 && reloadBtn) {
         reloadBtn.classList.add("zone-focused");
       }
+      document.querySelectorAll(".opt-btn").forEach((btn, i) => {
+        btn.classList.toggle("focused", i === quizFocusIndex && quizZone === 1);
+      });
       // Giữ màu đỏ cố định cho mọi đáp án đã chọn sai
       if (Array.isArray(quizWrongList)) {
         quizWrongList.forEach(idx => {
@@ -777,45 +825,62 @@ window.onerror = function(msg, url, line) {
       }
     }
 
-    function checkQuizAnswer() {
-      const q = currentLesson.quiz;
-      if (quizAnswered) return;
-      const btn = document.getElementById(`opt-${quizFocusIndex}`);
-      const fb = document.getElementById('quizFeedback');
-      if (!btn || btn.classList.contains('wrong-picked')) return;
+    function correctOption(q) {
+      // Một số bài cũ dùng tên khác cho chỉ số đáp án.
+      return [q.correctIndex, q.answerIndex, q.correct, q.answer].find(i =>
+        Number.isInteger(i) && i >= 0 && i < q.options.length);
+    }
 
-      if (quizFocusIndex === q.correctIndex) {
-        stopQuizTimer();
-        btn.classList.add('correct');
+    function showQuizFeedback() {
+      const fb = document.getElementById("quizFeedback");
+      if (!fb) return;
+      fb.textContent = quizFeedbackText;
+      if (quizAnswered && quizRevealTimer === null) {
+        const btn = document.getElementById("opt-" + correctOption(currentLesson.quiz));
+        if (btn) btn.classList.add("correct");
+      }
+    }
+
+    function checkQuizAnswer() {
+      if (!quizTimerLocked || quizAnswered) return;
+      // Đọc lại thời gian ngay lúc bấm OK, kể cả khi trình duyệt trễ một nhịp.
+      updateQuizTime();
+      if (quizAnswered) return;
+      const q = currentLesson.quiz;
+      const btn = document.getElementById("opt-" + quizFocusIndex);
+      if (!btn || quizWrongList.includes(quizFocusIndex)) return;
+
+      if (quizFocusIndex === correctOption(q)) {
         quizAnswered = true;
-        const pts = (typeof quizBonusPoints === "number" ? quizBonusPoints : 10);
+        stopQuizTimer();
+        const pts = quizPoints(window.quizElapsedSec);
         scoreData.level = Math.min(10, (scoreData.level || 0) + 1);
         scoreData.points = (scoreData.points || 0) + pts;
         if (scoreData.level >= 10) {
-          fb.textContent = `🎉 CHÚC MỪNG! Con đã lên tới ĐỈNH NÚI! (+${pts} điểm)`;
+          quizFeedbackText = `🎉 CHÚC MỪNG! Con đã lên tới ĐỈNH NÚI! (+${pts} điểm)`;
           speak("Chúc mừng con đã leo lên tới đỉnh núi rồi! Giỏi quá!");
         } else {
-          fb.textContent = `🎉 Chính xác! ${q.praise || ""} (+1 bậc leo núi, +${pts} điểm)`;
+          quizFeedbackText = `🎉 Chính xác! ${q.praise || ""} (+1 bậc leo núi, +${pts} điểm)`;
           speak(`Chính xác! ${q.praise || "Con giỏi lắm!"}`);
         }
-        try { if (typeof saveScore === "function") saveScore(); } catch (e) {}
-        try { if (typeof updateScoreUI === "function") updateScoreUI(); } catch (e) {}
+        saveScore();
+        if (typeof updateScoreUI === "function") updateScoreUI();
       } else {
-        btn.classList.add('wrong-picked');
-        if (typeof quizWrongList !== "undefined" && !quizWrongList.includes(quizFocusIndex)) quizWrongList.push(quizFocusIndex);
-        quizWrongCount = (typeof quizWrongCount === "number" ? quizWrongCount : 0) + 1;
+        btn.classList.add("wrong-picked");
+        quizWrongList.push(quizFocusIndex);
+        quizWrongCount++;
         if (quizWrongCount >= 2) {
-          stopQuizTimer();
           quizAnswered = true;
-          const correctBtn = document.getElementById(`opt-${q.correctIndex}`);
-          if (correctBtn) correctBtn.classList.add('correct');
-          fb.textContent = "❌ Hết lượt chọn rồi! Con xem đáp án đúng màu xanh nhé.";
+          stopQuizTimer();
+          updateTimerUI();
+          quizFeedbackText = "❌ Hết lượt chọn rồi! Con xem đáp án đúng màu xanh nhé.";
           speak("Hết lượt chọn rồi! Con xem đáp án đúng trên màn hình nhé.");
         } else {
-          fb.textContent = "❌ Chưa đúng rồi! Con còn 1 lần chọn nữa, cố lên nha!";
+          quizFeedbackText = "❌ Chưa đúng rồi! Con còn 1 lần chọn nữa, cố lên nha!";
           speak("Chưa đúng rồi! Con còn một lần chọn nữa, suy nghĩ kỹ nhé.");
         }
       }
+      showQuizFeedback();
     }
 
       function formatVisual(v) {
@@ -842,28 +907,24 @@ window.onerror = function(msg, url, line) {
         window.location.replace(url.toString());
       }, 900);
     }
-    // Hỗ trợ bấm phím số 0 trên remote TV để làm mới nhanh
-    document.addEventListener("keydown", function(e) {
-      const k = e.key;
-      const c = e.keyCode;
-      if (!currentLesson) return;
+    function handleLessonKey(c, isQuiz) {
       const steps = currentLesson.steps || [];
-      const isQuiz = currentIndex >= steps.length && currentLesson.quiz;
-
-      if (c === 403 || k === "0") { forceReloadTV(); return; }
-
       if (isQuiz) {
         const opts = currentLesson.quiz.options || [];
         const timerBtns = document.querySelectorAll(".timer-btn");
         const reloadBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Làm mới"));
 
-        if (k === "ArrowUp" || c === 38) {
+        if (c === 38) {
           quizZone = Math.max(0, quizZone - 1);
           applyQuizFocus();
-        } else if (k === "ArrowDown" || c === 40) {
-          if (!quizTimerLocked && quizZone === 0) { speak('Con hãy chọn mức 2 phút hoặc 5 phút trước nhé!'); return; } quizZone = Math.min(2, quizZone + 1);
+        } else if (c === 40) {
+          if (!quizTimerLocked && quizZone === 0) {
+            speak("Con hãy bấm OK để bắt đầu tính giờ trước nhé!");
+            return;
+          }
+          quizZone = Math.min(2, quizZone + 1);
           applyQuizFocus();
-        } else if (k === "ArrowLeft" || c === 37) {
+        } else if (c === 37) {
           if (quizZone === 0 && timerBtns.length > 0) {
             quizTimerFocus = 0;
             applyQuizFocus();
@@ -874,23 +935,20 @@ window.onerror = function(msg, url, line) {
               render();
             } else {
               quizFocusIndex--;
-              render();
               applyQuizFocus();
             }
           }
-        } else if (k === "ArrowRight" || c === 39) {
+        } else if (c === 39) {
           if (quizZone === 0 && timerBtns.length > 1) {
             quizTimerFocus = 1;
             applyQuizFocus();
           } else if (quizZone === 1) {
             quizFocusIndex = Math.min(opts.length - 1, quizFocusIndex + 1);
-            render();
             applyQuizFocus();
           }
-        } else if (k === "Enter" || c === 13) {
+        } else if (c === 13) {
           if (quizZone === 0 && timerBtns.length > 0) {
-            if (quizTimerFocus === 0) startQuizTimer(2, 20);
-            else startQuizTimer(5, 10);
+            startQuizTimer();
             quizZone = 0;
             applyQuizFocus();
           } else if (quizZone === 2 && reloadBtn) {
@@ -901,128 +959,102 @@ window.onerror = function(msg, url, line) {
           }
         }
       } else {
-        if (k === "ArrowLeft" || c === 37) {
+        if (c === 37) {
           if (currentIndex > 0) { currentIndex--; render(); }
-        } else if (k === "ArrowRight" || c === 39) {
-          if (currentIndex < steps.length) { currentIndex++; render(); quizZone = 0; }
-        } else if (k === "Enter" || c === 13) {
+        } else if (c === 39) {
+          const lastIndex = currentLesson.quiz ? steps.length : steps.length - 1;
+          if (currentIndex < lastIndex) {
+            currentIndex++; quizZone = 0; render();
+          }
+        } else if (c === 13) {
           const st = steps[currentIndex];
           if (st) speakLessonStep(st);
-        } else if (k === "ArrowUp" || c === 38) {
+        } else if (c === 38) {
           if (typeof pollLesson === "function") pollLesson();
-        } else if (k === "ArrowDown" || c === 40) {
-          forceReloadTV();
         }
       }
-    });
+    }
 
   
+    const QUIZ_LIMIT_SEC = 300;
     let quizTimerInterval = null;
-    let quizTimeLeft = 0;
-    let quizBonusPoints = 10;
+    let quizRevealTimer = null;
+    let quizStartedAt = 0;
     let quizTimerLocked = false;
     let quizWrongCount = 0;
-          quizWrongList = [];
-          quizZone = 0;
-          quizTimerFocus = 0;
-    quizWrongList = [];
-    quizZone = 0;
-    quizTimerFocus = 0;
+    let quizFeedbackText = "";
 
-    function startQuizTimer(mins, pts) {
-      if (quizTimerLocked) return;
-      quizTimerLocked = true;
-      if (quizTimerInterval) clearInterval(quizTimerInterval);
-      var elapsedSec = 0;
-      window.quizElapsedSec = 0;
-      var msgEl = document.getElementById("quiz-msg") || document.querySelector(".quiz-feedback");
-      if (msgEl) msgEl.innerText = "⏱ Đã bắt đầu tính giờ! Dưới 2p (+20đ) | 2-5p (+10đ) | Quá 5p (sai)";
-      speakWithLang("Bắt đầu tính giờ! Con chọn đáp án nhé.", "vi");
-
-      quizTimerInterval = setInterval(function() {
-        if (quizAnswered) {
-          clearInterval(quizTimerInterval);
-          quizTimerInterval = null;
-          return;
-        }
-        elapsedSec++;
-        window.quizElapsedSec = elapsedSec;
-        var mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
-        var ss = String(elapsedSec % 60).padStart(2, "0");
-        var tier = (elapsedSec <= 120) ? "+20đ" : "+10đ";
-        var timerBtns = document.querySelectorAll(".quiz-timer-btn, .timer-btn");
-        if (timerBtns.length > 0) {
-          timerBtns[0].innerText = "⏱ " + mm + ":" + ss + " (" + tier + ")";
-        }
-
-        if (elapsedSec >= 300) {
-          clearInterval(quizTimerInterval);
-          quizTimerInterval = null;
-          quizAnswered = true;
-          if (msgEl) msgEl.innerText = "⏰ Quá 5 phút! Mặc định chưa đúng — đáp án sẽ hiện sau 5 giây...";
-          if (typeof logQuizResultToFirebase === 'function') logQuizResultToFirebase(false, 'timeout');
-          speakWithLang("Quá 5 phút rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
-          setTimeout(function() {
-            var q = (currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
-            var btns = document.querySelectorAll(".quiz-opt, .opt-btn, .quiz-option, .quiz-btn, .options button, #quiz-options button, [data-idx]");
-            var ansIdx = (q && typeof q.answer === "number") ? q.answer : (q && typeof q.correct === "number" ? q.correct : (q && typeof q.answerIndex === "number" ? q.answerIndex : -1));
-            if (q && btns.length > 0 && ansIdx >= 0 && btns[ansIdx]) {
-              btns[ansIdx].style.background = "#16a34a";
-              btns[ansIdx].style.borderColor = "#4ade80";
-              btns[ansIdx].style.color = "#fff";
-              btns[ansIdx].style.boxShadow = "0 0 18px rgba(74,222,128,0.85)";
-            }
-            if (q && ansIdx >= 0 && q.options && q.options[ansIdx]) {
-              var txtAns = "✅ Hết giờ! Đáp án đúng là: " + q.options[ansIdx];
-              if (msgEl) msgEl.innerText = txtAns;
-              speakWithLang("Đáp án đúng là " + q.options[ansIdx], "vi");
-            }
-            if (msgEl) msgEl.innerText = "✅ Đáp án đúng là ô màu xanh nhé!";
-          }, 5000);
-        }
-      }, 1000);
+    function quizPoints(seconds) {
+      if (seconds >= QUIZ_LIMIT_SEC) return 0;
+      return seconds < 120 ? 20 : 10;
     }
 
     function stopQuizTimer() {
-      if (quizTimerInterval) {
-        clearInterval(quizTimerInterval);
-        quizTimerInterval = null;
-        if (!quizAnswered) {
-          quizAnswered = true;
-          var msgEl = document.getElementById("quiz-msg") || document.querySelector(".quiz-feedback");
-          if (msgEl) msgEl.innerText = "⏰ Hết giờ rồi! Đáp án sẽ hiện sau 5 giây...";
-          if (typeof speakWithLang === "function") speakWithLang("Hết giờ rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
-          setTimeout(function() {
-            var q = (currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
-            var btns = document.querySelectorAll(".quiz-opt, .opt-btn, .quiz-option, .quiz-btn, .options button, #quiz-options button, [data-idx]");
-            var ansIdx = (q && typeof q.answer === "number") ? q.answer : (q && typeof q.correct === "number" ? q.correct : (q && typeof q.answerIndex === "number" ? q.answerIndex : -1));
-            if (q && btns.length > 0 && ansIdx >= 0 && btns[ansIdx]) {
-              btns[ansIdx].style.background = "#16a34a";
-              btns[ansIdx].style.borderColor = "#4ade80";
-              btns[ansIdx].style.color = "#fff";
-              btns[ansIdx].style.boxShadow = "0 0 18px rgba(74,222,128,0.85)";
-            }
-            if (q && ansIdx >= 0 && q.options && q.options[ansIdx]) {
-              var txtAns = "✅ Hết giờ! Đáp án đúng là: " + q.options[ansIdx];
-              if (msgEl) msgEl.innerText = txtAns;
-              speakWithLang("Đáp án đúng là " + q.options[ansIdx], "vi");
-            }
-            if (msgEl) msgEl.innerText = "✅ Đáp án đúng là ô màu xanh nhé!";
-          }, 5000);
-        }
-      }
+      clearInterval(quizTimerInterval);
+      quizTimerInterval = null;
+    }
+
+    function resetQuiz() {
+      stopQuizTimer();
+      clearTimeout(quizRevealTimer);
+      quizRevealTimer = null;
+      quizTimerLocked = false;
+      quizAnswered = false;
+      window.quizElapsedSec = 0;
+      quizFeedbackText = "";
+      quizWrongCount = 0;
+      quizWrongList = [];
+      quizZone = 0;
+      quizTimerFocus = 0;
+      quizFocusIndex = 0;
+    }
+
+    function startQuizTimer() {
+      if (quizTimerLocked || quizAnswered) return;
+      quizTimerLocked = true;
+      quizStartedAt = performance.now();
+      window.quizElapsedSec = 0;
+      updateTimerUI();
+      quizTimerInterval = setInterval(updateQuizTime, 1000);
+      speakWithLang("Bắt đầu tính giờ! Con chọn đáp án nhé.", "vi");
     }
 
     function updateTimerUI() {
-      const el = document.getElementById("quiz-timer-display");
-      if (!el) return;
-      const m = Math.floor(quizTimeLeft / 60);
-      const s = quizTimeLeft % 60;
-      const ss = s < 10 ? "0" + s : s;
-      el.innerText = quizTimeLeft > 0 ? `⏱️ ${m}:${ss} (+${quizBonusPoints} điểm)` : "⏰ Hết giờ rồi!";
+      const btn = document.querySelector(".timer-btn");
+      if (!btn) return;
+      const seconds = window.quizElapsedSec;
+      const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
+      const ss = String(seconds % 60).padStart(2, "0");
+      const label = seconds >= QUIZ_LIMIT_SEC ? "Hết giờ" :
+        quizWrongCount >= 2 ? "Hết lượt" : "+" + quizPoints(seconds) + "đ";
+      btn.textContent = `⏱ ${mm}:${ss} (${label})`;
     }
 
-  
+    function updateQuizTime() {
+      if (!quizTimerLocked || quizAnswered) return;
+      const elapsed = Math.floor((performance.now() - quizStartedAt) / 1000);
+      window.quizElapsedSec = Math.min(elapsed, QUIZ_LIMIT_SEC);
+      updateTimerUI();
+      if (elapsed < QUIZ_LIMIT_SEC) return;
+
+      // Chỉ nhánh hết giờ thật mới ghi lịch sử và hẹn đọc đáp án.
+      quizAnswered = true;
+      stopQuizTimer();
+      quizFeedbackText = "⏰ Hết giờ rồi! Đáp án sẽ hiện sau 5 giây...";
+      logQuizResultToFirebase(false, "timeout");
+      speakWithLang("Hết giờ rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
+      const q = currentLesson.quiz;
+      quizRevealTimer = setTimeout(function() {
+        quizRevealTimer = null;
+        const answer = q.options[correctOption(q)];
+        if (answer === undefined) return;
+        quizFeedbackText = "✅ Đáp án đúng là: " + answer;
+        showQuizFeedback();
+        if (document.getElementById("quizFeedback")) speakWithLang("Đáp án đúng là " + answer, "vi");
+      }, 5000);
+      showQuizFeedback();
+    }
+
     function pollLesson() {
       try {
         var xhr = new XMLHttpRequest();
@@ -1036,13 +1068,7 @@ window.onerror = function(msg, url, line) {
                 lastUpdatedAt = data.updatedAt;
                 currentLesson = data;
                 currentIndex = 0;
-                quizFocusIndex = 0;
-                quizAnswered = false;
-                quizWrongCount = 0;
-                quizWrongList = [];
-                quizZone = 0;
-                quizTimerFocus = 0;
-                if (typeof stopQuizTimer === "function") stopQuizTimer();
+                resetQuiz();
                 if (typeof render === "function") render();
               }
             } catch (err) {}
@@ -1190,6 +1216,11 @@ window.onerror = function(msg, url, line) {
     }
 
     function setChildProfile(pid) {
+      // Không để đồng hồ hoặc lời giải của bé trước chạy sang hồ sơ mới.
+      if (pid !== currentChildProfile && quizTimerLocked) {
+        resetQuiz();
+        if (currentLesson && currentLesson.quiz && currentIndex >= (currentLesson.steps || []).length) render();
+      }
       currentChildProfile = pid;
       try { localStorage.setItem("cogiaotv_profile", pid); } catch (e) {}
       updateProfileUI();
@@ -1278,11 +1309,6 @@ window.onerror = function(msg, url, line) {
       }
     }
 
-    document.addEventListener("keydown", function(e) {
-      if (e.key === "h" || e.key === "H" || e.keyCode === 406) {
-        nextHintTier();
-      }
-    });
   </script>
 
 
@@ -1306,7 +1332,10 @@ window.onerror = function(msg, url, line) {
       var modal = document.getElementById("review-modal");
       var body = document.getElementById("rv-body");
       if (!modal || !body) return;
-      modal.style.display = "block";
+      rvList = [];
+      rvIdx = 0;
+      var session = showModal(modal);
+      session.reviewReady = false;
       body.innerText = "Đang tìm các câu cần ôn cho bé...";
 
       var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
@@ -1314,7 +1343,7 @@ window.onerror = function(msg, url, line) {
       var xhr = new XMLHttpRequest();
       xhr.open("GET", url, true);
       xhr.onreadystatechange = function() {
-        if (xhr.readyState !== 4) return;
+        if (xhr.readyState !== 4 || session !== modalSession) return;
         if (xhr.status !== 200) {
           body.innerText = "Chưa tải được dữ liệu ôn tập.";
           return;
@@ -1332,6 +1361,7 @@ window.onerror = function(msg, url, line) {
           }
         });
         rvIdx = 0;
+        session.reviewReady = true;
         renderReviewItem();
       };
       xhr.send();
@@ -1360,6 +1390,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function markCurrentReviewDone() {
+      if (!modalSession || !modalSession.reviewReady || modalSession.profile !== currentChildProfile) return;
       if (rvList.length === 0) { closeSmartReview(); return; }
       var it = rvList[rvIdx % rvList.length];
       var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
@@ -1376,8 +1407,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function closeSmartReview() {
-      var modal = document.getElementById("review-modal");
-      if (modal) modal.style.display = "none";
+      closeAllModals();
     }
   </script>
 
@@ -1406,7 +1436,7 @@ window.onerror = function(msg, url, line) {
       var sub = document.getElementById("wb-subtitle");
       var bWrap = document.getElementById("wb-badges");
       if (!modal || !sub || !bWrap) return;
-      modal.style.display = "block";
+      var session = showModal(modal);
       sub.innerText = "Đang tải tiến trình từ Firebase...";
       bWrap.innerHTML = "";
 
@@ -1415,7 +1445,7 @@ window.onerror = function(msg, url, line) {
       var xhr = new XMLHttpRequest();
       xhr.open("GET", url, true);
       xhr.onreadystatechange = function() {
-        if (xhr.readyState !== 4) return;
+        if (xhr.readyState !== 4 || session !== modalSession) return;
         var data = {};
         try { data = JSON.parse(xhr.responseText || "{}") || {}; } catch (e) {}
         var keys = Object.keys(data);
@@ -1447,8 +1477,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function closeWorldMap() {
-      var modal = document.getElementById("world-modal");
-      if (modal) modal.style.display = "none";
+      closeAllModals();
     }
   </script>
 
@@ -1470,8 +1499,8 @@ window.onerror = function(msg, url, line) {
       var modal = document.getElementById("syl-modal");
       var listEl = document.getElementById("syl-list");
       if (!modal || !listEl) return;
-      modal.style.display = "block";
       listEl.innerText = "Đang tải kho bài học...";
+      var session = showModal(modal);
 
       var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
       if (syllabusCache) {
@@ -1481,7 +1510,7 @@ window.onerror = function(msg, url, line) {
       var xhr = new XMLHttpRequest();
       xhr.open("GET", "syllabus.json?t=" + Date.now(), true);
       xhr.onreadystatechange = function() {
-        if (xhr.readyState !== 4) return;
+        if (xhr.readyState !== 4 || session !== modalSession) return;
         if (xhr.status !== 200) {
           listEl.innerText = "Chưa tải được file syllabus.json.";
           return;
@@ -1503,25 +1532,24 @@ window.onerror = function(msg, url, line) {
       listEl.innerHTML = arr.map(function(item, i) {
         return "<div class='syl-item' onclick='loadSyllabusLesson(" + i + ")'>" + item.title + "</div>";
       }).join("");
+      initModalFocus();
     }
 
     function loadSyllabusLesson(idx) {
       var item = (window._currentSylArr && window._currentSylArr[idx]) ? window._currentSylArr[idx] : null;
       if (!item) return;
+      navMode = false;
       closeSyllabus();
       currentLesson = item;
       steps = item.steps || [];
       currentIndex = 0;
-      if (typeof quizAnswered !== "undefined") quizAnswered = false;
-      if (typeof quizZone !== "undefined") quizZone = 0;
-      if (typeof quizTimerLocked !== "undefined") quizTimerLocked = false;
+      resetQuiz();
       if (typeof resetHintLadder === "function") resetHintLadder();
       if (typeof render === "function") render();
     }
 
     function closeSyllabus() {
-      var modal = document.getElementById("syl-modal");
-      if (modal) modal.style.display = "none";
+      closeAllModals();
     }
   </script>
 
@@ -1529,7 +1557,8 @@ window.onerror = function(msg, url, line) {
   <script>
     var navMode = false;
     var navIdx = 0;
-    var navIds = ["nav-be1", "nav-be2", "nav-syl", "nav-rv", "nav-wb", "nav-hint"];
+    var navIds = ["nav-be1", "nav-be2", "nav-syl", "nav-rv", "nav-wb", "nav-hint", "nav-reload"];
+    var modalSession = null;
 
     function syncNavActive() {
       var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
@@ -1542,7 +1571,7 @@ window.onerror = function(msg, url, line) {
     function updateNavFocus() {
       navIds.forEach(function(id, i) {
         var el = document.getElementById(id);
-        if (el) el.classList.toggle("focused", navMode && i === navIdx);
+        if (el) el.classList.toggle("focused", navMode && !modalSession && i === navIdx);
       });
     }
 
@@ -1551,122 +1580,110 @@ window.onerror = function(msg, url, line) {
       updateNavFocus();
     });
 
-    window.addEventListener("keydown", function(e) {
-      var k = e.keyCode || e.which;
-      // Nhan phim Do (403) hoac phim M (77) de bat/tat che do chon thanh menu tren cung
-      if (k === 403 || k === 77 || (!navMode && k === 40)) {
-        navMode = !navMode;
-        updateNavFocus();
-        e.preventDefault();
-        e.stopPropagation();
-        return;
-      }
-      // Neu dang bat menu tren cung: Trai/Phai de chon nut, OK de bam, Xuong/Return de thoat menu
-      if (navMode) {
-        if (k === 37) { // Left
-          navIdx = (navIdx - 1 + navIds.length) % navIds.length;
-          updateNavFocus();
-          e.preventDefault();
-          e.stopPropagation();
-        } else if (k === 39) { // Right
-          navIdx = (navIdx + 1) % navIds.length;
-          updateNavFocus();
-          e.preventDefault();
-          e.stopPropagation();
-        } else if (k === 13) { // OK / Enter
-          var el = document.getElementById(navIds[navIdx]);
-          if (el) el.click();
-          syncNavActive();
-          e.preventDefault();
-          e.stopPropagation();
-        } else if (k === 40 || k === 27 || k === 10009) { // Down / Esc / Back
-          navMode = false;
-          updateNavFocus();
-          e.preventDefault();
-          e.stopPropagation();
-        }
-      }
-    }, true);
-  </script>
-
-
-  <script>
-    if (typeof navIds !== "undefined" && navIds.indexOf("nav-reload") === -1) {
-      navIds.push("nav-reload");
+    function getOpenModal() {
+      return modalSession && modalSession.element;
     }
 
     function closeAllModals() {
-      ["syl-modal", "review-modal", "world-modal"].forEach(function(id) {
-        var el = document.getElementById(id);
-        if (el) el.style.display = "none";
-      });
-      clearModalFocus();
+      var modal = getOpenModal();
+      if (!modal) return;
+      modal.style.display = "none";
+      var focused = modal.querySelector(".modal-focused");
+      if (focused) focused.classList.remove("modal-focused");
+      modalSession = null;
+      updateNavFocus();
     }
 
-    var _origOpenSyl = window.openSyllabus;
-    if (typeof _origOpenSyl === "function") {
-      window.openSyllabus = function() { closeAllModals(); _origOpenSyl(); setTimeout(initModalFocus, 120); };
-    }
-    var _origOpenRv = window.openSmartReview;
-    if (typeof _origOpenRv === "function") {
-      window.openSmartReview = function() { closeAllModals(); _origOpenRv(); setTimeout(initModalFocus, 120); };
-    }
-    var _origOpenWb = window.openWorldMap;
-    if (typeof _origOpenWb === "function") {
-      window.openWorldMap = function() { closeAllModals(); _origOpenWb(); setTimeout(initModalFocus, 120); };
-    }
-
-    var activeModalItems = [];
-    var activeModalIdx = 0;
-
-    function getOpenModal() {
-      var ids = ["syl-modal", "review-modal", "world-modal"];
-      for (var i = 0; i < ids.length; i++) {
-        var el = document.getElementById(ids[i]);
-        if (el && el.style.display === "block") return el;
-      }
-      return null;
-    }
-
-    function clearModalFocus() {
-      document.querySelectorAll(".modal-focused").forEach(function(n) { n.classList.remove("modal-focused"); });
+    function showModal(modal) {
+      closeAllModals();
+      // Mỗi lần mở có phiên riêng để bỏ qua phản hồi cũ, kể cả khi mở lại cùng hộp.
+      modalSession = { element: modal, profile: currentChildProfile };
+      modal.style.display = "block";
+      updateNavFocus();
+      initModalFocus();
+      return modalSession;
     }
 
     function initModalFocus() {
-      var m = getOpenModal();
-      clearModalFocus();
-      if (!m) { activeModalItems = []; return; }
-      activeModalItems = Array.prototype.slice.call(m.querySelectorAll(".syl-item, button"));
-      activeModalIdx = 0;
-      if (activeModalItems[0]) activeModalItems[0].classList.add("modal-focused");
+      var modal = getOpenModal();
+      if (!modal) return;
+      var old = modal.querySelector(".modal-focused");
+      if (old) old.classList.remove("modal-focused");
+      var first = modal.querySelector(".syl-item, button");
+      if (first) first.classList.add("modal-focused");
     }
 
-    function moveModalFocus(delta) {
-      if (!activeModalItems.length) initModalFocus();
-      if (!activeModalItems.length) return;
-      clearModalFocus();
-      activeModalIdx = (activeModalIdx + delta + activeModalItems.length) % activeModalItems.length;
-      activeModalItems[activeModalIdx].classList.add("modal-focused");
-    }
-
-    window.addEventListener("keydown", function(e) {
-      var m = getOpenModal();
-      if (!m) return;
-      var k = e.keyCode || e.which;
-      if (k === 38 || k === 37) { // Up / Left
-        moveModalFocus(-1);
-        e.preventDefault(); e.stopPropagation();
-      } else if (k === 40 || k === 39) { // Down / Right
-        moveModalFocus(1);
-        e.preventDefault(); e.stopPropagation();
-      } else if (k === 13) { // OK / Enter
-        if (!activeModalItems.length) initModalFocus();
-        if (activeModalItems[activeModalIdx]) activeModalItems[activeModalIdx].click();
-        e.preventDefault(); e.stopPropagation();
-      } else if (k === 27 || k === 10009) { // Back / Esc
-        closeAllModals();
-        e.preventDefault(); e.stopPropagation();
+    function handleModalKey(modal, c) {
+      if (c === 27 || c === 10009 || c === 8) return closeAllModals();
+      var focused = modal.querySelector(".modal-focused");
+      if (c === 13) {
+        if (focused) focused.click();
+        return;
       }
+      if (c < 37 || c > 40) return;
+      var items = Array.from(modal.querySelectorAll(".syl-item, button"));
+      if (!focused || !items.length) return initModalFocus();
+      var delta = (c === 37 || c === 38) ? -1 : 1;
+      focused.classList.remove("modal-focused");
+      items[(items.indexOf(focused) + delta + items.length) % items.length].classList.add("modal-focused");
+    }
+
+    function handleNavKey(c) {
+      if (c === 37 || c === 39) {
+        navIdx = (navIdx + (c === 37 ? -1 : 1) + navIds.length) % navIds.length;
+      } else if (c === 13) {
+        var el = document.getElementById(navIds[navIdx]);
+        if (el) el.click();
+      } else if (c === 40 || c === 27 || c === 10009 || c === 8) {
+        navMode = false;
+      }
+      updateNavFocus();
+    }
+
+    var remoteKeys = {
+      ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40,
+      Enter: 13, OK: 13, Escape: 27, Backspace: 8, BrowserBack: 10009,
+      m: 77, M: 77, ColorF0Red: 403, h: 72, H: 72, ColorF3Blue: 406, "0": 48
+    };
+
+    // Chọn duy nhất một nơi nhận phím, kể cả khi click() vừa mở hoặc đóng hộp.
+    window.addEventListener("keydown", function(e) {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      var c = remoteKeys[e.key] || e.keyCode || e.which;
+      if (![8, 13, 27, 37, 38, 39, 40, 48, 72, 77, 403, 406, 10009].includes(c)) return;
+      var modal = getOpenModal();
+      var menuKey = c === 403 || c === 77;
+      var hintKey = c === 406 || c === 72;
+      if (!modal && !navMode) {
+        if (c === 8 || c === 27 || c === 10009) return;
+        if (!currentLesson && !menuKey && !hintKey && c !== 40) return;
+      }
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.repeat && (c < 37 || c > 40)) return;
+      if (modal) return handleModalKey(modal, c);
+      if (menuKey) {
+        navMode = !navMode;
+        return updateNavFocus();
+      }
+      if (hintKey) return nextHintTier();
+      if (c === 48 && currentLesson) return forceReloadTV();
+      if (navMode) {
+        if (c === 40 && e.repeat) return;
+        return handleNavKey(c);
+      }
+
+      var isQuiz = currentLesson && currentLesson.quiz &&
+        currentIndex >= (currentLesson.steps || []).length;
+      // Trong quiz, ▼ chuyển vùng trước. Từ vùng Làm mới, ▼ mở menu.
+      if (c === 40 && (!isQuiz || quizZone === 2)) {
+        if (!e.repeat) {
+          navMode = true;
+          updateNavFocus();
+        }
+        return;
+      }
+      handleLessonKey(c, isQuiz);
     }, true);
   </script>
 
