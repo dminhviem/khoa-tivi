@@ -360,6 +360,50 @@
       box-shadow: 0 8px 24px rgba(0,0,0,0.6);
     }
 
+  
+    #review-fab {
+      position: fixed;
+      bottom: 58px;
+      left: 18px;
+      z-index: 910;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 2px solid #38bdf8;
+      background: rgba(12, 74, 110, 0.92);
+      color: #e0f2fe;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+    }
+    #review-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 78%;
+      max-width: 760px;
+      z-index: 960;
+      padding: 20px 24px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.97);
+      border: 2px solid #38bdf8;
+      color: #f8fafc;
+      display: none;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.75);
+      font-family: sans-serif;
+    }
+    .rv-btn {
+      padding: 8px 16px;
+      border-radius: 10px;
+      border: none;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-right: 10px;
+      margin-top: 14px;
+    }
+
   </style>
 <script>
 window.onerror = function(msg, url, line) {
@@ -1070,6 +1114,102 @@ window.onerror = function(msg, url, line) {
         nextHintTier();
       }
     });
+  </script>
+
+
+  <button id="review-fab" onclick="openSmartReview()">🧠 Ôn tập thông minh</button>
+  <div id="review-modal">
+    <div style="font-size:22px;font-weight:700;color:#38bdf8;margin-bottom:10px;">🧠 Ôn tập thông minh (các câu cần nhớ lại)</div>
+    <div id="rv-body" style="font-size:20px;line-height:1.5;min-height:80px;">Đang tải...</div>
+    <div style="margin-top:10px;">
+      <button class="rv-btn" style="background:#16a34a;color:#fff;" onclick="markCurrentReviewDone()">✅ Con đã hiểu</button>
+      <button class="rv-btn" style="background:#2563eb;color:#fff;" onclick="nextReviewItem()">⏭ Câu tiếp</button>
+      <button class="rv-btn" style="background:#475569;color:#fff;" onclick="closeSmartReview()">Đóng</button>
+    </div>
+  </div>
+
+
+  <script>
+    var rvList = [];
+    var rvIdx = 0;
+
+    function openSmartReview() {
+      var modal = document.getElementById("review-modal");
+      var body = document.getElementById("rv-body");
+      if (!modal || !body) return;
+      modal.style.display = "block";
+      body.innerText = "Đang tìm các câu cần ôn cho bé...";
+
+      var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
+      var url = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/history/" + pid + ".json?t=" + Date.now();
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", url, true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status !== 200) {
+          body.innerText = "Chưa tải được dữ liệu ôn tập.";
+          return;
+        }
+        var data = {};
+        try { data = JSON.parse(xhr.responseText || "{}") || {}; } catch (e) {}
+        var now = Date.now();
+        rvList = [];
+        Object.keys(data).forEach(function(k) {
+          var item = data[k];
+          if (!item) return;
+          if (!item.isCorrect || (item.nextReviewAt && item.nextReviewAt <= now)) {
+            item._key = k;
+            rvList.push(item);
+          }
+        });
+        rvIdx = 0;
+        renderReviewItem();
+      };
+      xhr.send();
+    }
+
+    function renderReviewItem() {
+      var body = document.getElementById("rv-body");
+      if (!body) return;
+      if (rvList.length === 0) {
+        body.innerHTML = "<span style='color:#4ade80;'>🎉 Tuyệt vời! Hôm nay bé không có câu nào cần ôn lại cả.</span>";
+        if (typeof speakWithLang === "function") speakWithLang("Tuyệt vời! Hôm nay con không có câu nào cần ôn lại.", "vi");
+        return;
+      }
+      var it = rvList[rvIdx % rvList.length];
+      var reasonTxt = (it.reason === "timeout") ? "Quá 5 phút" : "Chưa đúng";
+      var qTxt = it.question || it.title || "Bài tập cần ôn lại";
+      body.innerHTML = "<div style='font-size:15px;color:#fbbf24;margin-bottom:6px;'>Câu " + ((rvIdx % rvList.length) + 1) + "/" + rvList.length + " • (" + reasonTxt + ")</div>"
+        + "<div>" + qTxt + "</div>";
+      if (typeof speakWithLang === "function") speakWithLang(qTxt, "vi");
+    }
+
+    function nextReviewItem() {
+      if (rvList.length === 0) return;
+      rvIdx = (rvIdx + 1) % rvList.length;
+      renderReviewItem();
+    }
+
+    function markCurrentReviewDone() {
+      if (rvList.length === 0) { closeSmartReview(); return; }
+      var it = rvList[rvIdx % rvList.length];
+      var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
+      if (it && it._key) {
+        var patchUrl = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/history/" + pid + "/" + it._key + ".json";
+        var xhr = new XMLHttpRequest();
+        xhr.open("PATCH", patchUrl, true);
+        xhr.setRequestHeader("Content-Type", "application/json");
+        xhr.send(JSON.stringify({ isCorrect: true, nextReviewAt: Date.now() + 3 * 86400000 }));
+      }
+      rvList.splice(rvIdx % rvList.length, 1);
+      if (typeof speakWithLang === "function") speakWithLang("Giỏi lắm! Cô đã hẹn ôn lại câu này sau 3 ngày nữa.", "vi");
+      renderReviewItem();
+    }
+
+    function closeSmartReview() {
+      var modal = document.getElementById("review-modal");
+      if (modal) modal.style.display = "none";
+    }
   </script>
 
 </body>
