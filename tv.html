@@ -673,27 +673,32 @@
     }
 
   
-    async function pollLesson() {
+    function pollLesson() {
       try {
-        const res = await fetch(DB_LESSON_URL + "?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        if (!data || !data.updatedAt) return;
-        if (data.updatedAt !== lastUpdatedAt) {
-          lastUpdatedAt = data.updatedAt;
-          currentLesson = data;
-          currentIndex = 0;
-          quizFocusIndex = 0;
-          quizAnswered = false;
-          quizWrongCount = 0;
-          quizWrongList = [];
-          quizZone = 1;
-          quizTimerFocus = 0;
-          quizTimerLocked = false;
-          if (typeof stopQuizTimer === "function") stopQuizTimer();
-          if (typeof render === "function") render();
-          else if (typeof renderStep === "function") renderStep();
-        }
+        var xhr = new XMLHttpRequest();
+        xhr.open("GET", DB_LESSON_URL + "?t=" + Date.now(), true);
+        xhr.onreadystatechange = function() {
+          if (xhr.readyState === 4 && xhr.status === 200) {
+            try {
+              var data = JSON.parse(xhr.responseText);
+              if (!data || !data.updatedAt) return;
+              if (data.updatedAt !== lastUpdatedAt) {
+                lastUpdatedAt = data.updatedAt;
+                currentLesson = data;
+                currentIndex = 0;
+                quizFocusIndex = 0;
+                quizAnswered = false;
+                quizWrongCount = 0;
+                quizWrongList = [];
+                quizZone = 1;
+                quizTimerFocus = 0;
+                if (typeof stopQuizTimer === "function") stopQuizTimer();
+                if (typeof render === "function") render();
+              }
+            } catch (err) {}
+          }
+        };
+        xhr.send();
       } catch (e) {}
     }
     pollLesson();
