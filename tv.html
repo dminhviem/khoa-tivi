@@ -389,7 +389,7 @@ window.onerror = function(msg, url, line) {
     let quizFocusIndex = 0; quizAnswered = false;
 
     let currentAudio = null;
-    function speak(text) {
+    function speak(text) { if (typeof speakWithLang === 'function') { speakWithLang(text, 'vi'); return; }
       if (!text) return;
       text = "... " + String(text).trim();
       const status = document.getElementById('voiceStatus');
@@ -456,7 +456,7 @@ window.onerror = function(msg, url, line) {
           ${s.svg ? `<div class="svg-box">${s.svg}</div>` : ""}
           <div class="speech">"${s.speech}"</div>
         `;
-        speak(s.speech);
+        if (typeof speakLessonStep === 'function') speakLessonStep(s); else speak(s.speech);
       } else {
         const q = currentLesson.quiz;
         const optsHtml = q.options.map((opt, idx) =>
@@ -581,7 +581,7 @@ window.onerror = function(msg, url, line) {
           quizZone = Math.max(0, quizZone - 1);
           applyQuizFocus();
         } else if (k === "ArrowDown" || c === 40) {
-          quizZone = Math.min(2, quizZone + 1);
+          if (!quizTimerLocked && quizZone === 0) { speak('Con hãy chọn mức 2 phút hoặc 5 phút trước nhé!'); return; } quizZone = Math.min(2, quizZone + 1);
           applyQuizFocus();
         } else if (k === "ArrowLeft" || c === 37) {
           if (quizZone === 0 && timerBtns.length > 0) {
