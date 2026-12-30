@@ -578,7 +578,7 @@ window.onerror = function(msg, url, line) {
     <button class="tv-nav-btn" id="nav-syl" onclick="openSyllabus()">📚 Học chủ đề</button>
     <button class="tv-nav-btn" id="nav-rv" onclick="openSmartReview()">🧠 Ôn tập</button>
     <button class="tv-nav-btn" id="nav-wb" onclick="openWorldMap()">🗺️ Bản đồ</button>
-    <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button>
+    <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
   </div>
 
 
@@ -1547,7 +1547,7 @@ window.onerror = function(msg, url, line) {
     document.addEventListener("keydown", function(e) {
       var k = e.keyCode || e.which;
       // Nhan phim Do (403) hoac phim M (77) de bat/tat che do chon thanh menu tren cung
-      if (k === 403 || k === 77) {
+      if (k === 403 || k === 77 || (!navMode && k === 40 && (typeof currentIndex !== "undefined" && typeof steps !== "undefined" && currentIndex < steps.length))) {
         navMode = !navMode;
         updateNavFocus();
         e.preventDefault();
