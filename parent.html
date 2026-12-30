@@ -17,6 +17,38 @@
     .ok { background: #e6f4ea; color: #137333; }
     .err { background: #fce8e6; color: #c5221f; }
     .loading { background: #e8f0fe; color: #1967d2; }
+  
+    #p-dash-box {
+      margin: 16px auto;
+      padding: 14px;
+      max-width: 680px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 14px;
+      color: #f8fafc;
+      font-family: sans-serif;
+    }
+    .p-dash-tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+    .p-dash-tab {
+      flex: 1; padding: 8px; border-radius: 10px; border: 1px solid #475569;
+      background: #1e293b; color: #cbd5e1; font-weight: 600; font-size: 14px;
+    }
+    .p-dash-tab.active { background: #2563eb; border-color: #93c5fd; color: #fff; }
+    .p-dash-stats { display: flex; gap: 8px; margin-bottom: 10px; }
+    .p-stat-card {
+      flex: 1; background: rgba(30, 41, 59, 0.9); border-radius: 10px;
+      padding: 10px; text-align: center; border: 1px solid rgba(255,255,255,0.08);
+    }
+    .p-stat-num { font-size: 20px; font-weight: 700; color: #38bdf8; }
+    .p-stat-lbl { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .p-review-list { font-size: 13px; color: #e2e8f0; margin-top: 8px; padding-left: 18px; }
+    .p-review-list li { margin-bottom: 4px; }
+    .p-offline-tip {
+      margin-top: 10px; padding: 9px 11px; border-radius: 9px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.35);
+      font-size: 13px; color: #a7f3d0;
+    }
+
   </style>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js">
     async function extractExcelText(file) {
@@ -298,5 +330,93 @@ QUY TẮC BẮT BUỘC:
     }
 
   </script>
+
+  <div id="p-dash-box">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px;">📊 Báo cáo học tập của con</div>
+    <div class="p-dash-tabs">
+      <button class="p-dash-tab" id="pd-tab-be1" onclick="loadParentDash('be1_lop1')">👶 Bé Lớp 1</button>
+      <button class="p-dash-tab active" id="pd-tab-be2" onclick="loadParentDash('be2_lop4')">🎒 Bé Lớp 4</button>
+    </div>
+    <div class="p-dash-stats">
+      <div class="p-stat-card"><div class="p-stat-num" id="pd-total">0</div><div class="p-stat-lbl">Đã làm</div></div>
+      <div class="p-stat-card"><div class="p-stat-num" id="pd-correct" style="color:#4ade80;">0</div><div class="p-stat-lbl">Đúng độc lập</div></div>
+      <div class="p-stat-card"><div class="p-stat-num" id="pd-need" style="color:#fbbf24;">0</div><div class="p-stat-lbl">Cần ôn lại</div></div>
+    </div>
+    <div id="pd-review-wrap" style="font-size:13px;color:#cbd5e1;">Đang tải dữ liệu...</div>
+    <div class="p-offline-tip" id="pd-offline-tip">
+      💡 Hoạt động cùng con hôm nay: Hỏi lại con 1 câu con vừa học xong theo cách con tự giải thích.
+    </div>
+  </div>
+
+
+  <script>
+    var PD_FB_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/history";
+    var pdCurrent = "be2_lop4";
+
+    function loadParentDash(pid) {
+      pdCurrent = pid || pdCurrent;
+      var t1 = document.getElementById("pd-tab-be1");
+      var t2 = document.getElementById("pd-tab-be2");
+      if (t1) t1.classList.toggle("active", pdCurrent === "be1_lop1");
+      if (t2) t2.classList.toggle("active", pdCurrent === "be2_lop4");
+
+      var wrap = document.getElementById("pd-review-wrap");
+      if (wrap) wrap.innerText = "Đang tải báo cáo...";
+
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", PD_FB_URL + "/" + pdCurrent + ".json?t=" + Date.now(), true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status !== 200) {
+          if (wrap) wrap.innerText = "Chưa tải được dữ liệu báo cáo.";
+          return;
+        }
+        var data = {};
+        try { data = JSON.parse(xhr.responseText || "{}") || {}; } catch (e) {}
+        var keys = Object.keys(data);
+        var total = 0, correct = 0, needList = [];
+        var now = Date.now();
+        keys.forEach(function(k) {
+          var r = data[k];
+          if (!r) return;
+          total++;
+          if (r.isCorrect) correct++;
+          if (!r.isCorrect || (r.nextReviewAt && r.nextReviewAt <= now)) {
+            needList.push(r);
+          }
+        });
+        var elT = document.getElementById("pd-total");
+        var elC = document.getElementById("pd-correct");
+        var elN = document.getElementById("pd-need");
+        if (elT) elT.innerText = total;
+        if (elC) elC.innerText = correct;
+        if (elN) elN.innerText = needList.length;
+
+        if (!wrap) return;
+        if (total === 0) {
+          wrap.innerText = "Chưa có dữ liệu bài làm cho bé này.";
+          return;
+        }
+        if (needList.length === 0) {
+          wrap.innerHTML = "<span style='color:#4ade80;'>🎉 Rất tốt! Hiện chưa có câu nào cần ôn gấp.</span>";
+          return;
+        }
+        var html = "<div style='font-weight:600;color:#fbbf24;'>📝 Các câu nên ôn lại:</div><ul class='p-review-list'>";
+        needList.slice(-5).reverse().forEach(function(item) {
+          var reason = (item.reason === "timeout") ? "Quá 5 phút" : "Chưa đúng";
+          var txt = (item.question || item.title || "Bài tập").slice(0, 75);
+          html += "<li>" + txt + " <span style='color:#94a3b8;'>(" + reason + ")</span></li>";
+        });
+        html += "</ul>";
+        wrap.innerHTML = html;
+      };
+      xhr.send();
+    }
+
+    window.addEventListener("load", function() {
+      loadParentDash("be2_lop4");
+    });
+  </script>
+
 </body>
 </html>
