@@ -565,6 +565,30 @@
       el.innerText = quizTimeLeft > 0 ? `⏱️ ${m}:${ss} (+${quizBonusPoints} điểm)` : "⏰ Hết giờ rồi!";
     }
 
+  
+    async function pollLesson() {
+      try {
+        const res = await fetch(DB_LESSON_URL + "?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!data || !data.updatedAt) return;
+        if (data.updatedAt !== lastUpdatedAt) {
+          lastUpdatedAt = data.updatedAt;
+          currentLesson = data;
+          currentIndex = 0;
+          quizFocusIndex = 0;
+          quizAnswered = false;
+          quizWrongCount = 0;
+          quizTimerLocked = false;
+          if (typeof stopQuizTimer === "function") stopQuizTimer();
+          if (typeof render === "function") render();
+          else if (typeof renderStep === "function") renderStep();
+        }
+      } catch (e) {}
+    }
+    pollLesson();
+    setInterval(pollLesson, 2000);
+
   </script>
   <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới</button>
   <div id="cache-toast">✅ Đã xóa cache! Đang tải bản mới...</div>
