@@ -82,29 +82,36 @@
 
     const apiKeyInput = document.getElementById('apiKey');
     apiKeyInput.value = localStorage.getItem('gemini_api_key') || '';
-    apiKeyInput.document.getElementById("fileInput").addEventListener("change", async (e) => {
+    apiKeyInput.addEventListener('change', () => localStorage.setItem('gemini_api_key', apiKeyInput.value.trim()));
+
+    let imageBase64 = "";
+    let imageMimeType = "image/jpeg";
+
+    document.getElementById('photo').addEventListener('change', function(e) {
       const file = e.target.files[0];
       if (!file) return;
-      imageBase64 = "";
-      selectedExcelText = "";
-      const name = (file.name || "").toLowerCase();
-      if (name.endsWith(".xlsx") || name.endsWith(".xls") || name.endsWith(".csv")) {
-        selectedMimeType = "text/plain";
-        try {
-          selectedExcelText = await extractExcelText(file);
-          setStatus("✅ Đã đọc file bảng tính: " + file.name, "ok");
-        } catch (err) {
-          setStatus("Lỗi đọc file Excel: " + err.message, "err");
-        }
-      } else {
-        selectedMimeType = file.type || (name.endsWith(".pdf") ? "application/pdf" : "image/jpeg");
-        const reader = new FileReader();
-        reader.onload = () => {
-          imageBase64 = String(reader.result || "").split(",")[1] || "";
-          setStatus("✅ Đã nạp file: " + file.name, "ok");
+      imageMimeType = file.type || "image/jpeg";
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const tempImg = new Image();
+        tempImg.onload = function() {
+          const maxW = 900;
+          const scale = tempImg.width > maxW ? maxW / tempImg.width : 1;
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(tempImg.width * scale);
+          canvas.height = Math.round(tempImg.height * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(tempImg, 0, 0, canvas.width, canvas.height);
+          const compressed = canvas.toDataURL('image/jpeg', 0.72);
+          const img = document.getElementById('preview');
+          img.src = compressed;
+          img.style.display = 'block';
+          imageMimeType = 'image/jpeg';
+          imageBase64 = compressed.split(',')[1];
         };
-        reader.readAsDataURL(file);
-      }
+        tempImg.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
     });
 
     function setStatus(msg, type) {
@@ -121,7 +128,7 @@
       const pickNote = (questionPick ? `CHỈ tập trung giải ĐÚNG "${questionPick}" trong ảnh.` : `Nếu ảnh có nhiều câu, chọn 1 câu tiêu biểu nhất để giảng.`) + ` Môn: ${sg.name}. ${sg.rule}`;
 
       if (!apiKey) return setStatus("Chưa nhập Gemini API Key!", "err");
-      if (!imageBase64 && !selectedExcelText) return setStatus("Chưa chụp hoặc chọn file bài tập!", "err");
+      if (!imageBase64) return setStatus("Chưa chụp hoặc chọn ảnh bài tập!", "err");
 
       const btn = document.getElementById('sendBtn');
       btn.disabled = true;
