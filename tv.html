@@ -515,6 +515,47 @@
     }
     .syl-item:hover { background: #065f46; }
 
+  
+    #tv-top-bar {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 950;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.85);
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.45);
+      font-family: sans-serif;
+    }
+    .tv-nav-btn {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      background: rgba(30, 41, 59, 0.9);
+      color: #f1f5f9;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tv-nav-btn.active {
+      background: #2563eb;
+      color: #fff;
+    }
+    .tv-nav-btn.focused {
+      border-color: #facc15 !important;
+      box-shadow: 0 0 12px rgba(250, 204, 21, 0.85);
+      transform: scale(1.06);
+    }
+    #profile-bar, #syl-fab, #world-fab, #review-fab, #hint-fab {
+      display: none !important;
+    }
+
   </style>
 <script>
 window.onerror = function(msg, url, line) {
@@ -530,6 +571,16 @@ window.onerror = function(msg, url, line) {
 </script>
 </head>
 <body>
+
+  <div id="tv-top-bar">
+    <button class="tv-nav-btn" id="nav-be1" onclick="setChildProfile('be1_lop1'); syncNavActive();">👶 Bé Lớp 1</button>
+    <button class="tv-nav-btn" id="nav-be2" onclick="setChildProfile('be2_lop4'); syncNavActive();">🎒 Bé Lớp 4</button>
+    <button class="tv-nav-btn" id="nav-syl" onclick="openSyllabus()">📚 Học chủ đề</button>
+    <button class="tv-nav-btn" id="nav-rv" onclick="openSmartReview()">🧠 Ôn tập</button>
+    <button class="tv-nav-btn" id="nav-wb" onclick="openWorldMap()">🗺️ Bản đồ</button>
+    <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button>
+  </div>
+
 
   <div id="profile-bar">
     <button class="prof-btn" id="prof-be1" onclick="setChildProfile('be1_lop1')">👶 Bé Lớp 1</button>
@@ -1465,6 +1516,69 @@ window.onerror = function(msg, url, line) {
       var modal = document.getElementById("syl-modal");
       if (modal) modal.style.display = "none";
     }
+  </script>
+
+
+  <script>
+    var navMode = false;
+    var navIdx = 0;
+    var navIds = ["nav-be1", "nav-be2", "nav-syl", "nav-rv", "nav-wb", "nav-hint"];
+
+    function syncNavActive() {
+      var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
+      var b1 = document.getElementById("nav-be1");
+      var b2 = document.getElementById("nav-be2");
+      if (b1) b1.classList.toggle("active", pid === "be1_lop1");
+      if (b2) b2.classList.toggle("active", pid === "be2_lop4");
+    }
+
+    function updateNavFocus() {
+      navIds.forEach(function(id, i) {
+        var el = document.getElementById(id);
+        if (el) el.classList.toggle("focused", navMode && i === navIdx);
+      });
+    }
+
+    window.addEventListener("load", function() {
+      syncNavActive();
+      updateNavFocus();
+    });
+
+    document.addEventListener("keydown", function(e) {
+      var k = e.keyCode || e.which;
+      // Nhan phim Do (403) hoac phim M (77) de bat/tat che do chon thanh menu tren cung
+      if (k === 403 || k === 77) {
+        navMode = !navMode;
+        updateNavFocus();
+        e.preventDefault();
+        return;
+      }
+      // Neu dang bat menu tren cung: Trai/Phai de chon nut, OK de bam, Xuong/Return de thoat menu
+      if (navMode) {
+        if (k === 37) { // Left
+          navIdx = (navIdx - 1 + navIds.length) % navIds.length;
+          updateNavFocus();
+          e.preventDefault();
+          e.stopPropagation();
+        } else if (k === 39) { // Right
+          navIdx = (navIdx + 1) % navIds.length;
+          updateNavFocus();
+          e.preventDefault();
+          e.stopPropagation();
+        } else if (k === 13) { // OK / Enter
+          var el = document.getElementById(navIds[navIdx]);
+          if (el) el.click();
+          syncNavActive();
+          e.preventDefault();
+          e.stopPropagation();
+        } else if (k === 40 || k === 27 || k === 10009) { // Down / Esc / Back
+          navMode = false;
+          updateNavFocus();
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }
+    }, true);
   </script>
 
 </body>
