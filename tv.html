@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 4.0</title>
+  <title>Cô Giáo TV 4.1</title>
   <script src="progress-v4.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -568,7 +568,7 @@
       transform: scale(1.03);
     }
 
-    /* Cô Giáo TV 4.0 */
+    /* Cô Giáo TV 4.1 */
     body{padding:70px 3vw 22px;background:radial-gradient(ellipse at 30% 15%,#204866,#101e36 68%)}
     #tv-top-bar{width:max-content;max-width:98vw;gap:5px;padding:5px 8px}
     .tv-nav-btn{padding:6px .75vw;font-size:clamp(12px,1.2vw,18px)}
@@ -640,7 +640,7 @@ window.onerror = function(msg, url, line) {
     <button class="tv-nav-btn" id="nav-syl" onclick="openSyllabus()">📚 Học chủ đề</button>
     <button class="tv-nav-btn" id="nav-rv" onclick="openSmartReview()">🧠 Ôn tập</button>
     <button class="tv-nav-btn" id="nav-wb" onclick="openWorldMap()">🗺️ Bản đồ</button>
-    <button class="tv-nav-btn" id="nav-club" onclick="Club.open()">🌤 Đảo Mây 4.0</button>
+    <button class="tv-nav-btn" id="nav-club" onclick="Club.open()">🌤 Đảo Mây 4.1</button>
     <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><button class="tv-nav-btn" id="nav-reload" onclick="location.reload(true)">🔄 Làm mới</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
   </div>
 
@@ -727,35 +727,7 @@ window.onerror = function(msg, url, line) {
     let currentIndex = 0;
     let quizFocusIndex = 0;
 
-    let currentAudio = null;
-    function speak(text) { if (typeof speakWithLang === 'function') { speakWithLang(text, 'vi'); return; }
-      if (!text) return;
-      text = "... " + String(text).trim();
-      const status = document.getElementById('voiceStatus');
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
-      }
-      const shortText = text.slice(0, 190);
-      const langCode = "vi";
-      const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + langCode + "&q=" + encodeURIComponent(shortText);
-      currentAudio = new Audio(url);
-      currentAudio.playbackRate = 0.85;
-      status.textContent = "🔊 Đang đọc...";
-      currentAudio.onended = () => { status.textContent = "🔊 Đã đọc xong"; };
-      currentAudio.onerror = () => {
-        status.textContent = "⚠️ Dùng giọng dự phòng...";
-        if ('speechSynthesis' in window) {
-          window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(text);
-          u.lang = 'vi-VN';
-          window.speechSynthesis.speak(u);
-        }
-      };
-      setTimeout(() => { if (currentAudio) currentAudio.play().catch(() => {
-        status.textContent = "👉 Bấm OK trên remote để nghe nhé!";
-      }); }, 400);
-    }
+    function speak(text) { speakWithLang(text, "vi"); }
 
     function render() {
       if (!currentLesson) return;
@@ -796,7 +768,7 @@ window.onerror = function(msg, url, line) {
           ${s.svg ? `<div class="svg-box">${s.svg}</div>` : ""}
           <div class="speech">"${s.speech}"</div>
         `;
-        if (typeof speakLessonStep === 'function') speakLessonStep(s); else speak(s.speech);
+        if (!getOpenModal()) speakLessonStep(s);
       } else {
         const q = currentLesson.quiz;
         const optsHtml = q.options.map((opt, idx) =>
@@ -816,7 +788,10 @@ window.onerror = function(msg, url, line) {
         if (quizTimerLocked) updateTimerUI();
         showQuizFeedback();
         applyQuizFocus();
-        if (!quizAnswered) speak(q.question);
+        if (!getOpenModal()) {
+          if (quizAnswered) stopVoice();
+          else speak(q.question);
+        }
       }
     }
 
@@ -875,7 +850,7 @@ window.onerror = function(msg, url, line) {
           speak("Chúc mừng con đã leo lên tới đỉnh núi rồi! Giỏi quá!");
         } else {
           quizFeedbackText = `🎉 Chính xác! ${q.praise || ""} (+1 bậc leo núi, +${pts} điểm)`;
-          speak(`Chính xác! ${q.praise || "Con giỏi lắm!"}`);
+          speak("Tuyệt vời! Con trả lời chính xác rồi!");
         }
       } else {
         btn.classList.add("wrong-picked");
@@ -886,11 +861,11 @@ window.onerror = function(msg, url, line) {
           stopQuizTimer();
           logQuizResultToFirebase(false, "wrong");
           updateTimerUI();
-          quizFeedbackText = "❌ Hết lượt chọn rồi! Con xem đáp án đúng màu xanh nhé.";
-          speak("Hết lượt chọn rồi! Con xem đáp án đúng trên màn hình nhé.");
+          quizFeedbackText = "❌ Hết lượt rồi! Cùng cô xem đáp án màu xanh nhé!";
+          speak("Hết lượt rồi! Cùng cô xem đáp án nhé!");
         } else {
-          quizFeedbackText = "❌ Chưa đúng rồi! Con còn 1 lần chọn nữa, cố lên nha!";
-          speak("Chưa đúng rồi! Con còn một lần chọn nữa, suy nghĩ kỹ nhé.");
+          quizFeedbackText = "❌ Con thử lại nhé! Con còn một lượt nữa.";
+          speak("Con thử lại nhé! Con còn một lượt nữa.");
         }
       }
       showQuizFeedback();
@@ -907,6 +882,7 @@ window.onerror = function(msg, url, line) {
 
   
     function forceReloadTV() {
+      stopVoice();
       const toast = document.getElementById("cache-toast");
       if (toast) toast.style.display = "block";
       try {
@@ -1054,7 +1030,7 @@ window.onerror = function(msg, url, line) {
       stopQuizTimer();
       quizFeedbackText = "⏰ Hết giờ rồi! Đáp án sẽ hiện sau 5 giây...";
       logQuizResultToFirebase(false, "timeout");
-      speakWithLang("Hết giờ rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
+      if (!getOpenModal() && document.getElementById("quizFeedback")) speakWithLang("Hết giờ rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
       const q = currentLesson.quiz;
       quizRevealTimer = setTimeout(function() {
         quizRevealTimer = null;
@@ -1062,7 +1038,7 @@ window.onerror = function(msg, url, line) {
         if (answer === undefined) return;
         quizFeedbackText = "✅ Đáp án đúng là: " + answer;
         showQuizFeedback();
-        if (document.getElementById("quizFeedback")) speakWithLang("Đáp án đúng là " + answer, "vi");
+        if (!getOpenModal() && document.getElementById("quizFeedback")) speakWithLang("Đáp án đúng là " + answer, "vi");
       }, 5000);
       showQuizFeedback();
     }
@@ -1102,71 +1078,143 @@ window.onerror = function(msg, url, line) {
     }
 
   
-    function pickVoice(langPrefix) {
-      try {
-        var vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
-        for (var i = 0; i < vs.length; i++) {
-          if ((vs[i].lang || "").toLowerCase().indexOf(langPrefix) === 0) return vs[i];
-        }
-      } catch (e) {}
-      return null;
+    // TV 4.1. Chỉ một lượt đọc sở hữu cả âm đệm, câu đang đọc và hẹn giờ.
+    let activeVoice = null;
+    let wakeUrl = "";
+    function wakeSound() {
+      if (wakeUrl) return wakeUrl;
+      // WAV mono 16-bit, tín hiệu nhỏ (-40 dBFS) trong 550 ms, hai đầu vuốt nhẹ.
+      // Phát cục bộ để mở đường tiếng, kể cả khi máy chủ TTS bỏ dấu câu.
+      const rate = 16000, frames = 8800;
+      const bytes = new Uint8Array(44 + frames * 2);
+      const wav = new DataView(bytes.buffer);
+      const tag = (pos, s) => { for (let i=0; i<s.length; i++) bytes[pos+i]=s.charCodeAt(i); };
+      tag(0,"RIFF"); wav.setUint32(4,bytes.length-8,true); tag(8,"WAVEfmt ");
+      wav.setUint32(16,16,true); wav.setUint16(20,1,true); wav.setUint16(22,1,true);
+      wav.setUint32(24,rate,true); wav.setUint32(28,rate*2,true);
+      wav.setUint16(32,2,true); wav.setUint16(34,16,true);
+      tag(36,"data"); wav.setUint32(40,frames*2,true);
+      for (let i=0; i<frames; i++) {
+        const fade = Math.min(1, i/800, (frames-1-i)/800);
+        wav.setInt16(44+2*i, 328*fade*Math.sin(2*Math.PI*240*i/rate), true);
+      }
+      wakeUrl = "data:audio/wav;base64," + btoa(String.fromCharCode.apply(null,bytes));
+      return wakeUrl;
     }
 
-    var currentAudioObj = null;
-    function speakWithLang(text, lang, onEnd) {
-      if (!text || !String(text).trim()) { if (onEnd) onEnd(); return; }
-      var raw = String(text).trim();
-      var tl = (lang === "en") ? "en" : "vi";
-      var stEl = document.getElementById("tts-status") || document.getElementById("voiceStatus");
-      if (stEl) stEl.innerText = (tl === "en" ? "🔊 EN: " : "🔊 VI: ") + raw.slice(0, 22) + "...";
+    function releaseAudio(a) {
+      if (!a) return;
+      a.oncanplay = a.onended = a.onerror = a.ontimeupdate = null;
+      a.pause();
+      a.removeAttribute("src");
+      a.load();
+    }
 
-      try { if (currentAudioObj) { currentAudioObj.pause(); currentAudioObj = null; } } catch (e) {}
-      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    function stopVoice(message) {
+      const job = activeVoice;
+      if (!job) return;
+      activeVoice = null;
+      clearTimeout(job.timer);
+      releaseAudio(job.wake);
+      releaseAudio(job.audio);
+      document.getElementById("voiceStatus").textContent = message || "🔊 Sẵn sàng";
+    }
+    window.addEventListener("pagehide", () => stopVoice());
+    document.addEventListener("visibilitychange", () => { if (document.hidden) stopVoice(); });
 
-      // Chia thanh nhieu doan nho (<= 160 ky tu) de doc du moi dong, khong bi cat
-      var parts = [];
-      var sentences = raw.split(/(?<=[.!?])\s+|\r?\n+/);
-      var buf = "";
-      for (var i = 0; i < sentences.length; i++) {
-        var s = sentences[i].trim();
-        if (!s) continue;
-        if ((buf + " " + s).length > 160) {
-          if (buf) parts.push(buf.trim());
-          buf = s;
-        } else {
-          buf = buf ? (buf + " " + s) : s;
-        }
+    function voiceChunks(text) {
+      // Dùng cả ranh giới từ khi một câu không có dấu chấm quá dài.
+      const parts = [];
+      let rest = String(text || "").trim();
+      while (rest.length > 160) {
+        const head = rest.slice(0,160);
+        let n = Math.max(...[". ","! ","? ","\n"].map(mark => head.lastIndexOf(mark))) + 1;
+        if (n < 2) n = head.lastIndexOf(" ");
+        if (n < 1) n = /[\uD800-\uDBFF]/.test(head[159]) ? 159 : 160;
+        parts.push(rest.slice(0,n).trim());
+        rest = rest.slice(n).trim();
       }
-      if (buf.trim()) parts.push(buf.trim());
-      if (parts.length === 0) { if (onEnd) onEnd(); return; }
+      if (rest) parts.push(rest);
+      return parts;
+    }
 
-      var idx = 0;
+    function speakWithLang(text, lang, englishAfter) {
+      stopVoice();
+      if (document.hidden) return;
+      const queue = voiceChunks(text).map(q => ({q, tl:lang==="en" ? "en" : "vi"}));
+      for (const q of voiceChunks(englishAfter)) queue.push({q,tl:"en"});
+      if (!queue.length) return;
+      const job = activeVoice = {timer:null, audio:null, wake:null, lastEnd:-Infinity};
+      const status = document.getElementById("voiceStatus");
+
       function playNext() {
-        if (idx >= parts.length) {
-          if (onEnd) onEnd();
-          return;
+        if (activeVoice !== job) return;
+        const {q,tl} = queue.shift();
+        status.textContent = "🔊 " + tl.toUpperCase() + ": " + q.slice(0,22) + "…";
+        const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(q);
+        const a = job.audio = new Audio(url);
+        const current = () => activeVoice === job && job.audio === a;
+        function later(fn,ms) {
+          clearTimeout(job.timer);
+          job.timer = setTimeout(() => { if (current()) fn(); },ms);
         }
-        var chunk = parts[idx++];
-        // Them khoang nghi dau cau thu nhat de loa TV Samsung khong nuot chu dau
-        var ttsText = (idx === 1) ? (", , " + chunk) : chunk;
-        var url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(ttsText);
-        var done = false;
-        function next() {
-          if (done) return;
-          done = true;
-          playNext();
+        function failed() {
+          if (current()) stopVoice("🔇 Không phát được giọng đọc.");
         }
-        try {
-          var a = new Audio(url);
-          currentAudioObj = a;
-          a.onended = next;
-          a.onerror = next;
-          var p = a.play();
-          if (p && p.catch) p.catch(function() { next(); });
-          setTimeout(next, Math.max(2500, ttsText.length * 100 + 1800));
-        } catch (e) {
-          next();
+        function playVoice() {
+          if (!current()) return;
+          releaseAudio(job.wake);
+          job.wake = null;
+          // Chỉ dừng khi thực sự kẹt, không tự đoán thời lượng từ số ký tự.
+          let position = 0;
+          a.ontimeupdate = () => {
+            if (current() && a.currentTime > position) {
+              position = a.currentTime;
+              later(failed,15000);
+            }
+          };
+          a.onended = () => {
+            if (!current()) return;
+            clearTimeout(job.timer);
+            job.audio = null;
+            releaseAudio(a);
+            if (!queue.length) return stopVoice("🔊 Đã đọc xong");
+            job.lastEnd = performance.now();
+            job.timer = setTimeout(playNext,queue[0].tl === tl ? 0 : 400);
+          };
+          later(failed,15000);
+          try {
+            const p = a.play();
+            if (p && p.catch) p.catch(failed);
+          } catch (_) { failed(); }
         }
+        let prepared = false;
+        function prepare() {
+          if (!current() || prepared) return;
+          prepared = true;
+          a.oncanplay = null;
+          // Đoạn liền sau trong cùng lượt đọc đã có đường tiếng.
+          if (performance.now()-job.lastEnd < 650) return playVoice();
+          let finished = false;
+          function ready() {
+            if (finished || !current()) return;
+            finished = true;
+            playVoice();
+          }
+          try {
+            const wake = job.wake = new Audio(wakeSound());
+            wake.onended = wake.onerror = ready;
+            later(ready,1600);
+            const p = wake.play();
+            if (p && p.catch) p.catch(ready);
+          } catch (_) { ready(); }
+        }
+        a.onerror = failed;
+        a.preload = "auto";
+        a.oncanplay = prepare;
+        // Một số trình duyệt TV chỉ tải dữ liệu sau lệnh play().
+        later(prepare,3500);
+        if (a.readyState >= 3) prepare();
       }
       playNext();
     }
@@ -1210,11 +1258,7 @@ window.onerror = function(msg, url, line) {
 
         var cleanEn = enParts.join(". ").trim();
         if (cleanEn) {
-          speakWithLang(speechText, "vi", function() {
-            setTimeout(function() {
-              speakWithLang(cleanEn, "en");
-            }, 400);
-          });
+          speakWithLang(speechText, "vi", cleanEn);
           return;
         }
       }
@@ -1366,12 +1410,12 @@ window.onerror = function(msg, url, line) {
       });
     }
 
-    function renderReviewItem() {
+    function renderReviewItem(prefix = "") {
       var body = document.getElementById("rv-body");
       if (!body) return;
       if (rvList.length === 0) {
         body.innerHTML = "<span style='color:#4ade80;'>🎉 Tuyệt vời! Hôm nay bé không có câu nào cần ôn lại cả.</span>";
-        if (typeof speakWithLang === "function") speakWithLang("Tuyệt vời! Hôm nay con không có câu nào cần ôn lại.", "vi");
+        if (typeof speakWithLang === "function") speak(prefix + "Tuyệt vời! Hôm nay con không có câu nào cần ôn lại.");
         return;
       }
       var it = rvList[rvIdx % rvList.length];
@@ -1379,7 +1423,7 @@ window.onerror = function(msg, url, line) {
       var qTxt = it.question || it.title || "Bài tập cần ôn lại";
       body.innerHTML = "<div style='font-size:15px;color:#fbbf24;margin-bottom:6px;'>Câu " + ((rvIdx % rvList.length) + 1) + "/" + rvList.length + " • (" + reasonTxt + ")</div>"
         + "<div>" + Study.esc(qTxt) + "</div>";
-      if (typeof speakWithLang === "function") speakWithLang(qTxt, "vi");
+      if (typeof speakWithLang === "function") speak(prefix + qTxt);
     }
 
     function nextReviewItem() {
@@ -1394,8 +1438,7 @@ window.onerror = function(msg, url, line) {
       var it = rvList[rvIdx % rvList.length];
       journal().append("review", {target:it.id});
       rvList.splice(rvIdx % rvList.length, 1);
-      if (typeof speakWithLang === "function") speakWithLang("Giỏi lắm! Cô đã hẹn ôn lại câu này sau 3 ngày nữa.", "vi");
-      renderReviewItem();
+      renderReviewItem("Giỏi lắm! Cô đã hẹn ôn lại câu này sau 3 ngày nữa. ");
     }
 
     function closeSmartReview() {
@@ -1649,6 +1692,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function closeAllModals() {
+      stopVoice();
       var modal = getOpenModal();
       if (!modal) return;
       modal.style.display = "none";
@@ -1757,6 +1801,6 @@ window.onerror = function(msg, url, line) {
     }, true);
   </script>
 
-  <script src="club-v4.js"></script>
+  <script src="club-v4.js?v=4.1"></script>
 </body>
 </html>
