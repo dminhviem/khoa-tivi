@@ -383,7 +383,7 @@ window.onerror = function(msg, url, line) {
     let currentLesson = null;
     let lastUpdatedAt = 0;
     var quizWrongList = [];
-    var quizZone = 1;
+    var quizZone = 0;
     var quizTimerFocus = 0;
     let currentIndex = 0;
     let quizFocusIndex = 0; quizAnswered = false;
@@ -611,7 +611,7 @@ window.onerror = function(msg, url, line) {
           if (quizZone === 0 && timerBtns.length > 0) {
             if (quizTimerFocus === 0) startQuizTimer(2, 20);
             else startQuizTimer(5, 10);
-            quizZone = 1;
+            quizZone = 0;
             applyQuizFocus();
           } else if (quizZone === 2 && reloadBtn) {
             reloadBtn.click();
@@ -624,7 +624,7 @@ window.onerror = function(msg, url, line) {
         if (k === "ArrowLeft" || c === 37) {
           if (currentIndex > 0) { currentIndex--; render(); }
         } else if (k === "ArrowRight" || c === 39) {
-          if (currentIndex < steps.length) { currentIndex++; render(); quizZone = 1; }
+          if (currentIndex < steps.length) { currentIndex++; render(); quizZone = 0; }
         } else if (k === "Enter" || c === 13) {
           const st = steps[currentIndex];
           if (st) speakLessonStep(st);
@@ -643,10 +643,10 @@ window.onerror = function(msg, url, line) {
     let quizTimerLocked = false;
     let quizWrongCount = 0;
           quizWrongList = [];
-          quizZone = 1;
+          quizZone = 0;
           quizTimerFocus = 0;
     quizWrongList = [];
-    quizZone = 1;
+    quizZone = 0;
     quizTimerFocus = 0;
 
     function startQuizTimer(minutes, pts) {
@@ -705,7 +705,7 @@ window.onerror = function(msg, url, line) {
                 quizAnswered = false;
                 quizWrongCount = 0;
                 quizWrongList = [];
-                quizZone = 1;
+                quizZone = 0;
                 quizTimerFocus = 0;
                 if (typeof stopQuizTimer === "function") stopQuizTimer();
                 if (typeof render === "function") render();
@@ -735,6 +735,8 @@ window.onerror = function(msg, url, line) {
       var raw = String(text).trim();
       var clean = ". . . " + raw;
       var targetLang = (lang === "en") ? "en-US" : "vi-VN";
+      var stEl = document.getElementById("tts-status") || document.getElementById("voiceStatus");
+      if (stEl) stEl.innerText = (lang === "en" ? "🔊 EN: " : "🔊 VI: ") + raw.slice(0, 22) + "...";
       var done = false;
       function finish() {
         if (done) return;
@@ -746,16 +748,13 @@ window.onerror = function(msg, url, line) {
           window.speechSynthesis.cancel();
           var u = new SpeechSynthesisUtterance(clean);
           u.lang = targetLang;
-          var v = pickVoice(lang === "en" ? "en" : "vi");
+          var v = (typeof pickVoice === "function") ? pickVoice(lang === "en" ? "en" : "vi") : null;
           if (v) u.voice = v;
           u.rate = (lang === "en") ? 0.85 : 0.93;
           u.onend = finish;
           u.onerror = finish;
-          // Phong truong hop Tizen TV khong goi onend: tu dong chuyen tiep sau khi uoc luong thoi gian doc
           var estMs = Math.max(2500, Math.min(18000, raw.length * (lang === "en" ? 95 : 85) + 1800));
-          setTimeout(function() {
-            window.speechSynthesis.speak(u);
-          }, 900);
+          setTimeout(function() { window.speechSynthesis.speak(u); }, 900);
           setTimeout(finish, estMs + 1000);
           return;
         }
