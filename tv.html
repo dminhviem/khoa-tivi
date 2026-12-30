@@ -106,12 +106,7 @@
     }
   
     
-    .btn-reload:focus, .btn-reload:hover {
-      background: #0284c7;
-      border-color: #38bdf8;
-    }
-  
-    /* Fix căn giữa chuẩn, không gãy dòng ngang, dời nút Làm mới */
+    /* Căn giữa nội dung bài học */
     .stage {
       padding-left: 40px !important;
       padding-right: 40px !important;
@@ -189,21 +184,6 @@
       max-width: none !important;
       padding: 2px 10px !important;
       margin: 0 auto !important;
-    }
-    .btn-reload {
-      position: fixed !important;
-      bottom: 18px !important;
-      left: 50% !important;
-      transform: translateX(-50%) !important;
-      background: #0f172a !important;
-      color: #fde047 !important;
-      border: 2px solid #fde047 !important;
-      border-radius: 10px !important;
-      padding: 8px 18px !important;
-      font-size: 18px !important;
-      font-weight: 700 !important;
-      cursor: pointer !important;
-      z-index: 9999 !important;
     }
     #cache-toast {
       position: fixed;
@@ -437,6 +417,12 @@
       box-shadow: 0 12px 36px rgba(0,0,0,0.78);
       font-family: sans-serif;
     }
+    #world-modal, #syl-modal {
+      max-height: 92vh;
+      box-sizing: border-box;
+      overflow-y: auto;
+    }
+    #world-modal button { cursor: pointer; font-family: inherit; }
     .wb-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -444,20 +430,34 @@
       margin-top: 12px;
     }
     .wb-card {
+      text-align: left;
+      color: inherit;
       padding: 12px 14px;
       border-radius: 12px;
       background: rgba(30, 41, 59, 0.92);
       border: 1px solid rgba(167, 139, 250, 0.35);
       font-size: 17px;
     }
-    .wb-badges {
+    .wb-card span { display: block; }
+    .wb-card.modal-focused { background: #1e4071; }
+    .wb-footer {
       display: flex;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 16px;
+      font-size: 15px;
+      color: #cbd5e1;
+    }
+    .wb-badges {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
       gap: 8px;
       margin-top: 12px;
     }
     .wb-badge {
-      padding: 6px 12px;
+      text-align: left;
+      padding: 8px 14px;
       border-radius: 999px;
       font-size: 15px;
       font-weight: 700;
@@ -504,6 +504,10 @@
       font-family: sans-serif;
     }
     .syl-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      color: inherit;
       padding: 12px 16px;
       margin-top: 10px;
       border-radius: 12px;
@@ -745,7 +749,8 @@ window.onerror = function(msg, url, line) {
       const steps = currentLesson.steps || [];
       const isQuiz = currentIndex >= steps.length && currentLesson.quiz;
 
-      document.getElementById('lessonTitle').textContent = `Lớp ${currentLesson.grade} • ${currentLesson.title}`;
+      document.getElementById('lessonTitle').textContent = currentLesson.grade
+        ? `Lớp ${currentLesson.grade} • ${currentLesson.title}` : currentLesson.title;
       document.getElementById('stepCounter').textContent = isQuiz ? `🎮 Thử thách` : `Bước ${currentIndex + 1} / ${steps.length}`;
 
       const stage = document.getElementById('stage');
@@ -753,7 +758,7 @@ window.onerror = function(msg, url, line) {
       if (!isQuiz) {
         const s = steps[currentIndex];
         stage.innerHTML = `
-          <div class="step-title">${s.heading}</div>
+          <div class="step-title">${s.heading || s.title || ""}</div>
           ${formatVisual(s.visual)}
           ${s.diagram && s.diagram.type === "convert" && Array.isArray(s.diagram.rows) ? `<div class="diag-box diag-cards">${s.diagram.rows.map(r => `<div class="diag-card-row"><span class="pill-blue">${r.from || ""}</span><span style="color:#fde047;font-size:32px;font-weight:900;padding:0 6px;">+</span><span class="pill-green">${r.add || ""}</span><span style="color:#38bdf8;font-size:32px;font-weight:900;padding:0 6px;">→</span><span class="pill-yellow">${r.result || ""}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "cards" && Array.isArray(s.diagram.items) ? `<div class="diag-box diag-cards">${s.diagram.items.map(it => `<div class="diag-card-row"><span class="pill-blue">${it}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "bar" && s.diagram.item1 ? `
             <div class="diag-box">
@@ -806,15 +811,12 @@ window.onerror = function(msg, url, line) {
     function applyQuizFocus() {
       document.querySelectorAll(".zone-focused").forEach(el => el.classList.remove("zone-focused"));
       const timerBtns = document.querySelectorAll(".timer-btn");
-      const reloadBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Làm mới"));
-      if (quizZone === 0 && timerBtns.length > 0) {
-        const tb = timerBtns[quizTimerFocus % timerBtns.length];
-        if (tb) tb.classList.add("zone-focused");
-      } else if (quizZone === 2 && reloadBtn) {
-        reloadBtn.classList.add("zone-focused");
+      const inQuiz = !navMode && !getOpenModal();
+      if (inQuiz && quizZone === 0 && timerBtns.length) {
+        timerBtns[quizTimerFocus % timerBtns.length].classList.add("zone-focused");
       }
       document.querySelectorAll(".opt-btn").forEach((btn, i) => {
-        btn.classList.toggle("focused", i === quizFocusIndex && quizZone === 1);
+        btn.classList.toggle("focused", inQuiz && i === quizFocusIndex && quizZone === 1);
       });
       // Giữ màu đỏ cố định cho mọi đáp án đã chọn sai
       if (Array.isArray(quizWrongList)) {
@@ -912,8 +914,6 @@ window.onerror = function(msg, url, line) {
       if (isQuiz) {
         const opts = currentLesson.quiz.options || [];
         const timerBtns = document.querySelectorAll(".timer-btn");
-        const reloadBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Làm mới"));
-
         if (c === 38) {
           quizZone = Math.max(0, quizZone - 1);
           applyQuizFocus();
@@ -922,7 +922,7 @@ window.onerror = function(msg, url, line) {
             speak("Con hãy bấm OK để bắt đầu tính giờ trước nhé!");
             return;
           }
-          quizZone = Math.min(2, quizZone + 1);
+          quizZone = 1;
           applyQuizFocus();
         } else if (c === 37) {
           if (quizZone === 0 && timerBtns.length > 0) {
@@ -951,8 +951,6 @@ window.onerror = function(msg, url, line) {
             startQuizTimer();
             quizZone = 0;
             applyQuizFocus();
-          } else if (quizZone === 2 && reloadBtn) {
-            reloadBtn.click();
           } else {
             checkQuizAnswer();
             applyQuizFocus();
@@ -1201,7 +1199,6 @@ window.onerror = function(msg, url, line) {
     }
 
   </script>
-  <button class="btn-reload" onclick="forceReloadTV()">🔄 Làm mới</button>
   <div id="cache-toast">✅ Đã xóa cache! Đang tải bản mới...</div>
 
   <script>
@@ -1413,32 +1410,37 @@ window.onerror = function(msg, url, line) {
 
 
   <button id="world-fab" onclick="openWorldMap()">🗺️ Bản đồ & Huy hiệu</button>
-  <div id="world-modal">
+  <div id="world-modal" role="dialog" aria-modal="true" aria-label="Bản đồ học tập">
     <div style="font-size:22px;font-weight:700;color:#c4b5fd;">🗺️ Thế Giới Học Tập & Huy Hiệu Nỗ Lực</div>
     <div id="wb-subtitle" style="font-size:15px;color:#94a3b8;margin-top:4px;">Đang tải tiến trình...</div>
     <div class="wb-grid">
-      <div class="wb-card"><div style="font-weight:700;color:#38bdf8;">🏰 Vương quốc Toán học</div><div style="font-size:14px;color:#cbd5e1;margin-top:4px;">Cầu phép tính, phân số, quy luật</div></div>
-      <div class="wb-card"><div style="font-weight:700;color:#f472b6;">📚 Thư viện Ngôn ngữ</div><div style="font-size:14px;color:#cbd5e1;margin-top:4px;">Đọc hiểu, từ vựng, kể chuyện</div></div>
-      <div class="wb-card"><div style="font-weight:700;color:#34d399;">🏝️ Đảo Tiếng Anh</div><div style="font-size:14px;color:#cbd5e1;margin-top:4px;">Nghe từ vựng, luyện phát âm chuẩn</div></div>
-      <div class="wb-card"><div style="font-weight:700;color:#fbbf24;">🔬 Phòng thí nghiệm Khoa học</div><div style="font-size:14px;color:#cbd5e1;margin-top:4px;">Khám phá tự nhiên & thế giới</div></div>
+      <button type="button" class="wb-card" data-subject="toan" onclick="openSyllabus(this.dataset.subject)"><span style="font-weight:700;color:#38bdf8;">🏰 Vương quốc Toán học</span><span style="font-size:14px;color:#cbd5e1;margin-top:4px;">Cầu phép tính, phân số, quy luật</span></button>
+      <button type="button" class="wb-card" data-subject="vi" onclick="openSyllabus(this.dataset.subject)"><span style="font-weight:700;color:#f472b6;">📚 Thư viện Ngôn ngữ</span><span style="font-size:14px;color:#cbd5e1;margin-top:4px;">Đọc hiểu, từ vựng, kể chuyện</span></button>
+      <button type="button" class="wb-card" data-subject="en" onclick="openSyllabus(this.dataset.subject)"><span style="font-weight:700;color:#34d399;">🏝️ Đảo Tiếng Anh</span><span style="font-size:14px;color:#cbd5e1;margin-top:4px;">Nghe từ vựng, luyện phát âm chuẩn</span></button>
+      <button type="button" class="wb-card" data-subject="khoahoc" onclick="openSyllabus(this.dataset.subject)"><span style="font-weight:700;color:#fbbf24;">🔬 Phòng thí nghiệm Khoa học</span><span style="font-size:14px;color:#cbd5e1;margin-top:4px;">Khám phá tự nhiên & thế giới</span></button>
     </div>
     <div style="font-size:17px;font-weight:700;color:#fde047;margin-top:16px;">🏅 Huy hiệu nỗ lực của con:</div>
     <div class="wb-badges" id="wb-badges"></div>
-    <div style="margin-top:16px;text-align:right;">
+    <div class="wb-footer">
+      <span id="wb-help" aria-live="polite"></span>
       <button class="rv-btn" style="background:#475569;color:#fff;margin:0;" onclick="closeWorldMap()">Đóng</button>
     </div>
   </div>
 
 
   <script>
-    function openWorldMap() {
+    function openWorldMap(previousSubject) {
       var modal = document.getElementById("world-modal");
       var sub = document.getElementById("wb-subtitle");
       var bWrap = document.getElementById("wb-badges");
       if (!modal || !sub || !bWrap) return;
+      bWrap.textContent = "";
+      sub.innerText = "Đang tải tiến trình...";
       var session = showModal(modal);
-      sub.innerText = "Đang tải tiến trình từ Firebase...";
-      bWrap.innerHTML = "";
+      if (previousSubject) {
+        var card = Array.from(modal.querySelectorAll(".wb-card")).find(el => el.dataset.subject === previousSubject);
+        if (card) focusWorldItem(card);
+      }
 
       var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
       var url = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/history/" + pid + ".json?t=" + Date.now();
@@ -1446,8 +1448,14 @@ window.onerror = function(msg, url, line) {
       xhr.open("GET", url, true);
       xhr.onreadystatechange = function() {
         if (xhr.readyState !== 4 || session !== modalSession) return;
-        var data = {};
-        try { data = JSON.parse(xhr.responseText || "{}") || {}; } catch (e) {}
+        var data;
+        try {
+          if (xhr.status !== 200) throw new Error();
+          data = JSON.parse(xhr.responseText) || {};
+        } catch (e) {
+          sub.innerText = "Chưa tải được huy hiệu. Con vẫn có thể chọn môn học.";
+          return;
+        }
         var keys = Object.keys(data);
         var total = 0, correct = 0, fixed = 0;
         keys.forEach(function(k) {
@@ -1461,19 +1469,55 @@ window.onerror = function(msg, url, line) {
         sub.innerText = label + " • Đã làm: " + total + " câu | Đúng độc lập: " + correct + " câu";
 
         var badges = [
-          { name: "🌱 Người Mới Bắt Đầu", ok: total >= 1 },
-          { name: "💪 Tự Lập Nhỏ (3 câu đúng)", ok: correct >= 3 },
-          { name: "🔄 Kiên Trì Sửa Lỗi", ok: fixed >= 1 || (total > 0 && correct >= 1) },
-          { name: "⭐ Nhà Thám Hiểm (10 câu)", ok: total >= 10 }
+          { name: "🌱 Người Mới Bắt Đầu", ok: total >= 1, detail: "Hoàn thành câu đầu tiên." },
+          { name: "💪 Tự Lập Nhỏ", ok: correct >= 3, detail: "Trả lời đúng 3 câu. Đã đúng " + correct + " câu." },
+          { name: "🔄 Kiên Trì Sửa Lỗi", ok: fixed >= 1 || correct >= 1, detail: "Trả lời đúng hoặc sửa đúng một câu." },
+          { name: "⭐ Nhà Thám Hiểm", ok: total >= 10, detail: "Hoàn thành 10 câu. Đã làm " + total + " câu." }
         ];
-        bWrap.innerHTML = badges.map(function(b) {
-          return "<div class='wb-badge " + (b.ok ? "unlocked" : "") + "'>" + b.name + (b.ok ? " ✓" : "") + "</div>";
-        }).join("");
-        if (typeof speakWithLang === "function") {
+        badges.forEach(function(b) {
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "wb-badge" + (b.ok ? " unlocked" : "");
+          btn.textContent = b.name + (b.ok ? " ✓" : "");
+          btn.dataset.detail = (b.ok ? "Đã đạt. " : "Chưa đạt. ") + b.detail;
+          btn.onclick = function() {
+            focusWorldItem(btn);
+            speakWithLang(btn.dataset.detail, "vi");
+          };
+          bWrap.appendChild(btn);
+        });
+        if (!previousSubject && modal.querySelector(".wb-card.modal-focused") && typeof speakWithLang === "function") {
           speakWithLang("Chào mừng con đến với bản đồ học tập và bộ sưu tập huy hiệu nỗ lực!", "vi");
         }
       };
       xhr.send();
+    }
+
+    function focusWorldItem(btn) {
+      const old = document.querySelector("#world-modal .modal-focused");
+      if (old) old.classList.remove("modal-focused");
+      btn.classList.add("modal-focused");
+      document.getElementById("wb-help").textContent = btn.dataset.detail ||
+        (btn.dataset.subject ? "Dùng các phím mũi tên để chọn môn. Bấm OK để xem bài." : "Bấm OK để đóng bản đồ.");
+      btn.focus();
+    }
+
+    // Hai cột môn học và huy hiệu, cuối bảng có một nút Đóng.
+    function moveWorldFocus(modal, focused, c) {
+      const items = Array.from(modal.querySelectorAll("button"));
+      const last = items.length - 1;
+      const i = items.indexOf(focused);
+      if (i < 0) return focusWorldItem(items[0]);
+      let next = i;
+      if (c === 37 || c === 39) {
+        if (i !== last) next = i % 2 ? i - 1 : i + 1;
+      } else if (i === last) {
+        next = (c === 38 ? last - 2 : 0) + (modalSession.column || 0);
+      } else {
+        modalSession.column = i % 2;
+        next = c === 38 ? (i < 2 ? last : i - 2) : Math.min(last, i + 2);
+      }
+      focusWorldItem(items[next]);
     }
 
     function closeWorldMap() {
@@ -1484,7 +1528,7 @@ window.onerror = function(msg, url, line) {
 
   <button id="syl-fab" onclick="openSyllabus()">📚 Học theo chủ đề</button>
   <div id="syl-modal">
-    <div style="font-size:22px;font-weight:700;color:#6ee7b7;">📚 Kho Bài Học Chuẩn (Không cần chụp ảnh)</div>
+    <div id="syl-title" style="font-size:22px;font-weight:700;color:#6ee7b7;">📚 Kho bài học</div>
     <div id="syl-list" style="margin-top:10px;">Đang tải danh sách bài...</div>
     <div style="margin-top:16px;text-align:right;">
       <button class="rv-btn" style="background:#475569;color:#fff;margin:0;" onclick="closeSyllabus()">Đóng</button>
@@ -1495,18 +1539,51 @@ window.onerror = function(msg, url, line) {
   <script>
     var syllabusCache = null;
 
-    function openSyllabus() {
+    const subjectNames = { toan: "Toán học", vi: "Ngôn ngữ", en: "Tiếng Anh", khoahoc: "Khoa học" };
+
+    // Chỉ dùng khi kho chưa có bài của môn này cho hồ sơ đang chọn.
+    function worldSample(pid, subject) {
+      const samples = {
+        be1_lop1: {
+          vi: ["Tìm tiếng có vần an", "Lan có một bạn mới.", "Tiếng Lan có vần an. Con đọc chậm: lờ, an, lan.",
+               "Tiếng nào có vần an?", ["bàn", "bút", "bé"], 0],
+          khoahoc: ["Các giác quan", "Mắt để nhìn. Tai để nghe.", "Khi nghe tiếng chim hót, con đang dùng đôi tai.",
+                    "Con dùng gì để nghe tiếng chuông?", ["Mắt", "Tai", "Mũi"], 1]
+        },
+        be2_lop4: {
+          vi: ["Tìm động từ", "Chú mèo nhảy lên ghế.", "Động từ chỉ hoạt động hoặc trạng thái. Trong câu này, nhảy là hoạt động của chú mèo.",
+               "Đâu là động từ trong câu trên?", ["mèo", "ghế", "nhảy"], 2],
+          khoahoc: ["Sự bay hơi", "Nước lỏng → Hơi nước", "Khi áo ướt khô dần, nước trên áo chuyển thành hơi nước và đi vào không khí.",
+                    "Hiện tượng nào làm áo ướt khô dần?", ["Đông đặc", "Bay hơi", "Ngưng tụ"], 1]
+        }
+      };
+      const sample = samples[pid] && samples[pid][subject];
+      if (!sample) return [];
+      const [title, visual, speech, question, options, correctIndex] = sample;
+      return [{ subject, title: "Bài mẫu • " + title, grade: pid === "be1_lop1" ? 1 : 4,
+        steps: [{ heading: title, visual, speech }], quiz: { question, options, correctIndex } }];
+    }
+
+    function openSyllabus(subject) {
       var modal = document.getElementById("syl-modal");
       var listEl = document.getElementById("syl-list");
       if (!modal || !listEl) return;
       listEl.innerText = "Đang tải kho bài học...";
+      document.getElementById("syl-title").textContent = subject
+        ? "📚 " + subjectNames[subject] + " • Chọn bài học" : "📚 Kho Bài Học Chuẩn (Không cần chụp ảnh)";
+      modal.querySelector(".rv-btn").textContent = subject ? "Quay lại bản đồ" : "Đóng";
       var session = showModal(modal);
-
-      var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
-      if (syllabusCache) {
-        renderSyllabusList(syllabusCache[pid] || []);
-        return;
+      session.subject = subject;
+      function renderForProfile() {
+        var lessons = syllabusCache[session.profile] || [];
+        if (subject) {
+          lessons = lessons.filter(item => item.subject === subject);
+          if (!lessons.length) lessons = worldSample(session.profile, subject);
+        }
+        session.lessons = lessons;
+        renderSyllabusList(lessons);
       }
+      if (syllabusCache) return renderForProfile();
       var xhr = new XMLHttpRequest();
       xhr.open("GET", "syllabus.json?t=" + Date.now(), true);
       xhr.onreadystatechange = function() {
@@ -1515,8 +1592,9 @@ window.onerror = function(msg, url, line) {
           listEl.innerText = "Chưa tải được file syllabus.json.";
           return;
         }
-        try { syllabusCache = JSON.parse(xhr.responseText || "{}"); } catch (e) { syllabusCache = {}; }
-        renderSyllabusList(syllabusCache[pid] || []);
+        try { syllabusCache = JSON.parse(xhr.responseText) || {}; }
+        catch (e) { listEl.innerText = "Chưa đọc được kho bài học."; return; }
+        renderForProfile();
       };
       xhr.send();
     }
@@ -1528,18 +1606,24 @@ window.onerror = function(msg, url, line) {
         listEl.innerText = "Chưa có bài học mẫu cho hồ sơ này.";
         return;
       }
-      window._currentSylArr = arr;
-      listEl.innerHTML = arr.map(function(item, i) {
-        return "<div class='syl-item' onclick='loadSyllabusLesson(" + i + ")'>" + item.title + "</div>";
-      }).join("");
+      listEl.textContent = "";
+      arr.forEach(function(item, i) {
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "syl-item";
+        button.textContent = item.title;
+        button.onclick = function() { loadSyllabusLesson(i); };
+        listEl.appendChild(button);
+      });
       initModalFocus();
     }
 
     function loadSyllabusLesson(idx) {
-      var item = (window._currentSylArr && window._currentSylArr[idx]) ? window._currentSylArr[idx] : null;
+      if (!modalSession || modalSession.profile !== currentChildProfile) return;
+      var item = modalSession.lessons && modalSession.lessons[idx];
       if (!item) return;
       navMode = false;
-      closeSyllabus();
+      closeAllModals();
       currentLesson = item;
       steps = item.steps || [];
       currentIndex = 0;
@@ -1549,6 +1633,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function closeSyllabus() {
+      if (modalSession && modalSession.subject) return openWorldMap(modalSession.subject);
       closeAllModals();
     }
   </script>
@@ -1569,6 +1654,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function updateNavFocus() {
+      if (document.querySelector("#stage .timer-btn")) applyQuizFocus();
       navIds.forEach(function(id, i) {
         var el = document.getElementById(id);
         if (el) el.classList.toggle("focused", navMode && !modalSession && i === navIdx);
@@ -1609,18 +1695,23 @@ window.onerror = function(msg, url, line) {
       if (!modal) return;
       var old = modal.querySelector(".modal-focused");
       if (old) old.classList.remove("modal-focused");
+      if (modal.id === "world-modal") return focusWorldItem(modal.querySelector(".wb-card"));
       var first = modal.querySelector(".syl-item, button");
       if (first) first.classList.add("modal-focused");
     }
 
     function handleModalKey(modal, c) {
-      if (c === 27 || c === 10009 || c === 8) return closeAllModals();
+      if (c === 27 || c === 10009 || c === 8) {
+        if (modal.id === "syl-modal") return closeSyllabus();
+        return closeAllModals();
+      }
       var focused = modal.querySelector(".modal-focused");
       if (c === 13) {
         if (focused) focused.click();
         return;
       }
       if (c < 37 || c > 40) return;
+      if (modal.id === "world-modal") return moveWorldFocus(modal, focused, c);
       var items = Array.from(modal.querySelectorAll(".syl-item, button"));
       if (!focused || !items.length) return initModalFocus();
       var delta = (c === 37 || c === 38) ? -1 : 1;
@@ -1675,8 +1766,8 @@ window.onerror = function(msg, url, line) {
 
       var isQuiz = currentLesson && currentLesson.quiz &&
         currentIndex >= (currentLesson.steps || []).length;
-      // Trong quiz, ▼ chuyển vùng trước. Từ vùng Làm mới, ▼ mở menu.
-      if (c === 40 && (!isQuiz || quizZone === 2)) {
+      // Trong quiz, ▼ đi từ đồng hồ đến đáp án rồi lên thanh menu.
+      if (c === 40 && (!isQuiz || quizZone === 1)) {
         if (!e.repeat) {
           navMode = true;
           updateNavFocus();
