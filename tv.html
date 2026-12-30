@@ -675,6 +675,22 @@ window.onerror = function(msg, url, line) {
       if (quizTimerInterval) {
         clearInterval(quizTimerInterval);
         quizTimerInterval = null;
+        if (!quizAnswered) {
+          quizAnswered = true;
+          var msgEl = document.getElementById("quiz-msg") || document.querySelector(".quiz-feedback");
+          if (msgEl) msgEl.innerText = "⏰ Hết giờ rồi! Đáp án sẽ hiện sau 5 giây...";
+          if (typeof speakWithLang === "function") speakWithLang("Hết giờ rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
+          setTimeout(function() {
+            var q = (currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
+            var btns = document.querySelectorAll(".quiz-opt, .opt-btn");
+            if (q && btns.length > 0 && typeof q.answer === "number" && btns[q.answer]) {
+              btns[q.answer].style.background = "#16a34a";
+              btns[q.answer].style.borderColor = "#4ade80";
+              btns[q.answer].style.color = "#fff";
+            }
+            if (msgEl) msgEl.innerText = "✅ Đáp án đúng là ô màu xanh nhé!";
+          }, 5000);
+        }
       }
     }
 
@@ -733,7 +749,7 @@ window.onerror = function(msg, url, line) {
     function speakWithLang(text, lang, onEnd) {
       if (!text || !String(text).trim()) { if (onEnd) onEnd(); return; }
       var raw = String(text).trim();
-      var clean = ". . . " + raw;
+      var clean = ", " + raw;
       var targetLang = (lang === "en") ? "en-US" : "vi-VN";
       var stEl = document.getElementById("tts-status") || document.getElementById("voiceStatus");
       if (stEl) stEl.innerText = (lang === "en" ? "🔊 EN: " : "🔊 VI: ") + raw.slice(0, 22) + "...";
@@ -745,22 +761,18 @@ window.onerror = function(msg, url, line) {
       }
       try {
         if (window.speechSynthesis) {
-          window.speechSynthesis.cancel();
           var u = new SpeechSynthesisUtterance(clean);
           u.lang = targetLang;
-          var v = (typeof pickVoice === "function") ? pickVoice(lang === "en" ? "en" : "vi") : null;
-          if (v) u.voice = v;
-          u.rate = (lang === "en") ? 0.85 : 0.93;
+          u.rate = (lang === "en") ? 0.85 : 0.95;
           u.onend = finish;
           u.onerror = finish;
-          var estMs = Math.max(2500, Math.min(18000, raw.length * (lang === "en" ? 95 : 85) + 1800));
-          setTimeout(function() { window.speechSynthesis.speak(u); }, 900);
-          setTimeout(finish, estMs + 1000);
+          window.speechSynthesis.speak(u);
+          var estMs = Math.max(2200, Math.min(18000, raw.length * (lang === "en" ? 95 : 85) + 1200));
+          setTimeout(finish, estMs);
           return;
         }
       } catch (e) {}
-      if (typeof speak === "function") speak(clean);
-      setTimeout(finish, 2500);
+      setTimeout(finish, 2000);
     }
 
     function speakLessonStep(st) {
