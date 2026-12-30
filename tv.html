@@ -471,6 +471,50 @@
       border-color: #4ade80;
     }
 
+  
+    #syl-fab {
+      position: fixed;
+      top: 56px;
+      left: 16px;
+      z-index: 905;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 2px solid #34d399;
+      background: rgba(6, 78, 59, 0.9);
+      color: #d1fae5;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #syl-modal {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 78%;
+      max-width: 720px;
+      z-index: 970;
+      padding: 20px 24px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.97);
+      border: 2px solid #34d399;
+      color: #f8fafc;
+      display: none;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.78);
+      font-family: sans-serif;
+    }
+    .syl-item {
+      padding: 12px 16px;
+      margin-top: 10px;
+      border-radius: 12px;
+      background: rgba(30, 41, 59, 0.95);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .syl-item:hover { background: #065f46; }
+
   </style>
 <script>
 window.onerror = function(msg, url, line) {
@@ -1346,6 +1390,79 @@ window.onerror = function(msg, url, line) {
 
     function closeWorldMap() {
       var modal = document.getElementById("world-modal");
+      if (modal) modal.style.display = "none";
+    }
+  </script>
+
+
+  <button id="syl-fab" onclick="openSyllabus()">📚 Học theo chủ đề</button>
+  <div id="syl-modal">
+    <div style="font-size:22px;font-weight:700;color:#6ee7b7;">📚 Kho Bài Học Chuẩn (Không cần chụp ảnh)</div>
+    <div id="syl-list" style="margin-top:10px;">Đang tải danh sách bài...</div>
+    <div style="margin-top:16px;text-align:right;">
+      <button class="rv-btn" style="background:#475569;color:#fff;margin:0;" onclick="closeSyllabus()">Đóng</button>
+    </div>
+  </div>
+
+
+  <script>
+    var syllabusCache = null;
+
+    function openSyllabus() {
+      var modal = document.getElementById("syl-modal");
+      var listEl = document.getElementById("syl-list");
+      if (!modal || !listEl) return;
+      modal.style.display = "block";
+      listEl.innerText = "Đang tải kho bài học...";
+
+      var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
+      if (syllabusCache) {
+        renderSyllabusList(syllabusCache[pid] || []);
+        return;
+      }
+      var xhr = new XMLHttpRequest();
+      xhr.open("GET", "syllabus.json?t=" + Date.now(), true);
+      xhr.onreadystatechange = function() {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status !== 200) {
+          listEl.innerText = "Chưa tải được file syllabus.json.";
+          return;
+        }
+        try { syllabusCache = JSON.parse(xhr.responseText || "{}"); } catch (e) { syllabusCache = {}; }
+        renderSyllabusList(syllabusCache[pid] || []);
+      };
+      xhr.send();
+    }
+
+    function renderSyllabusList(arr) {
+      var listEl = document.getElementById("syl-list");
+      if (!listEl) return;
+      if (!arr || arr.length === 0) {
+        listEl.innerText = "Chưa có bài học mẫu cho hồ sơ này.";
+        return;
+      }
+      window._currentSylArr = arr;
+      listEl.innerHTML = arr.map(function(item, i) {
+        return "<div class='syl-item' onclick='loadSyllabusLesson(" + i + ")'>" + item.title + "</div>";
+      }).join("");
+    }
+
+    function loadSyllabusLesson(idx) {
+      var item = (window._currentSylArr && window._currentSylArr[idx]) ? window._currentSylArr[idx] : null;
+      if (!item) return;
+      closeSyllabus();
+      currentLesson = item;
+      steps = item.steps || [];
+      currentIndex = 0;
+      if (typeof quizAnswered !== "undefined") quizAnswered = false;
+      if (typeof quizZone !== "undefined") quizZone = 0;
+      if (typeof quizTimerLocked !== "undefined") quizTimerLocked = false;
+      if (typeof resetHintLadder === "function") resetHintLadder();
+      if (typeof render === "function") render();
+    }
+
+    function closeSyllabus() {
+      var modal = document.getElementById("syl-modal");
       if (modal) modal.style.display = "none";
     }
   </script>

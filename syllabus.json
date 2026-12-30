@@ -1,0 +1,98 @@
+{
+  "be1_lop1": [
+    {
+      "id": "toan1_cong10",
+      "subject": "toan",
+      "title": "Toán Lớp 1 • Phép cộng trong phạm vi 10",
+      "steps": [
+        {
+          "title": "Bước 1: Đọc kỹ đề bài",
+          "visual": "Có 4 quả táo.\nThêm 3 quả táo nữa.\nHỏi có tất cả mấy quả táo?",
+          "speech": "Có 4 quả táo, thêm 3 quả táo nữa. Con đếm gộp lại xem có tất cả mấy quả táo nhé!"
+        },
+        {
+          "title": "Bước 2: Gợi ý cách tính",
+          "visual": "4 + 3 = ?\nĐếm thêm từ 4: 5, 6, 7",
+          "speech": "Con giơ 3 ngón tay lên rồi đếm tiếp sau số 4 là 5, 6, 7 nhé!"
+        }
+      ],
+      "quiz": {
+        "question": "4 + 3 bằng mấy?",
+        "options": ["6", "7", "8", "5"],
+        "answer": 1,
+        "praise": "Đúng rồi! 4 cộng 3 bằng 7. Bé giỏi quá!"
+      }
+    },
+    {
+      "id": "en1_colors",
+      "subject": "en",
+      "title": "Tiếng Anh Lớp 1 • Màu sắc (Colors)",
+      "steps": [
+        {
+          "title": "Bước 1: Từ vựng màu sắc",
+          "visual": "Red: màu đỏ\nBlue: màu xanh dương\nYellow: màu vàng\nGreen: màu xanh lá",
+          "speech": "Hôm nay mình học bốn màu sắc quen thuộc trong tiếng Anh nhé. Con nghe và nhắc lại nha!"
+        },
+        {
+          "title": "Bước 2: Ghi nhớ nhanh",
+          "visual": "Red: đỏ\nYellow: vàng",
+          "speech": "Quả táo chín thường có màu Red. Mặt trời tỏa nắng thường có màu Yellow."
+        }
+      ],
+      "quiz": {
+        "question": "Từ 'Blue' trong tiếng Anh có nghĩa là gì?",
+        "options": ["Màu đỏ", "Màu xanh dương", "Màu vàng", "Màu xanh lá"],
+        "answer": 1,
+        "praise": "Chuẩn rồi! Blue là màu xanh dương."
+      }
+    }
+  ],
+  "be2_lop4": [
+    {
+      "id": "toan4_tonghieu",
+      "subject": "toan",
+      "title": "Toán Lớp 4 • Tìm hai số khi biết tổng và hiệu",
+      "steps": [
+        {
+          "title": "Bước 1: Đọc kỹ đề bài",
+          "visual": "Tổng hai số: 20\nHiệu hai số: 4\nTìm số lớn và số bé.",
+          "speech": "Hai số có tổng bằng 20 và hiệu bằng 4. Con nhớ công thức tìm số lớn và số bé chưa?"
+        },
+        {
+          "title": "Bước 2: Ôn nhanh công thức",
+          "visual": "Số lớn = (Tổng + Hiệu) : 2\nSố bé = (Tổng - Hiệu) : 2",
+          "speech": "Muốn tìm số lớn ta lấy Tổng cộng Hiệu rồi chia 2. Con tính nhẩm xem (20 + 4) chia 2 bằng mấy nhé!"
+        }
+      ],
+      "quiz": {
+        "question": "Số lớn trong bài toán trên là số nào?",
+        "options": ["10", "12", "8", "14"],
+        "answer": 1,
+        "praise": "Xuất sắc! (20 + 4) : 2 = 12. Số lớn là 12!"
+      }
+    },
+    {
+      "id": "en4_jobs",
+      "subject": "en",
+      "title": "Tiếng Anh Lớp 4 • Nghề nghiệp (Jobs)",
+      "steps": [
+        {
+          "title": "Bước 1: Từ vựng nghề nghiệp",
+          "visual": "Teacher: giáo viên\nDoctor: bác sĩ\nFarmer: nông dân\nWorker: công nhân",
+          "speech": "Mình cùng ôn lại các từ vựng chỉ nghề nghiệp trong tiếng Anh nhé. Con lắng nghe cách đọc!"
+        },
+        {
+          "title": "Bước 2: Mẫu câu giao tiếp",
+          "visual": "What does he do?\nHe is a doctor.",
+          "speech": "Khi hỏi nghề nghiệp của một người, con dùng câu What does he do nhé!"
+        }
+      ],
+      "quiz": {
+        "question": "Ai là người làm việc ở bệnh viện?",
+        "options": ["Farmer", "Teacher", "Doctor", "Worker"],
+        "answer": 2,
+        "praise": "Chính xác! Doctor là bác sĩ làm việc ở bệnh viện."
+      }
+    }
+  ]
+}
