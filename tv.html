@@ -287,6 +287,18 @@
       opacity: 0.35 !important;
       cursor: not-allowed !important;
     }
+  
+    .opt-btn.wrong-picked, .opt-btn.wrong-picked.focused {
+      background: #dc2626 !important;
+      border-color: #fca5a5 !important;
+      color: #ffffff !important;
+      opacity: 1 !important;
+    }
+    .zone-focused {
+      outline: 4px solid #fde047 !important;
+      outline-offset: 4px !important;
+      box-shadow: 0 0 18px rgba(253, 224, 71, 0.7) !important;
+    }
   </style>
 </head>
 <body>
@@ -363,6 +375,8 @@
 
     let currentAudio = null;
     function speak(text) {
+      if (!text) return;
+      text = \"... \" + String(text).trim();
       const status = document.getElementById('voiceStatus');
       if (currentAudio) {
         currentAudio.pause();
@@ -448,6 +462,26 @@
       }
     }
 
+    
+    function applyQuizFocus() {
+      document.querySelectorAll(".zone-focused").forEach(el => el.classList.remove("zone-focused"));
+      const timerBtns = document.querySelectorAll(".timer-btn");
+      const reloadBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Làm mới"));
+      if (quizZone === 0 && timerBtns.length > 0) {
+        const tb = timerBtns[quizTimerFocus % timerBtns.length];
+        if (tb) tb.classList.add("zone-focused");
+      } else if (quizZone === 2 && reloadBtn) {
+        reloadBtn.classList.add("zone-focused");
+      }
+      // Giữ màu đỏ cố định cho mọi đáp án đã chọn sai
+      if (Array.isArray(quizWrongList)) {
+        quizWrongList.forEach(idx => {
+          const ob = document.getElementById(`opt-${idx}`);
+          if (ob) ob.classList.add("wrong-picked");
+        });
+      }
+    }
+
     function checkQuizAnswer() {
       const q = currentLesson.quiz;
       if (quizAnswered) return;
@@ -473,6 +507,7 @@
         try { if (typeof updateScoreUI === "function") updateScoreUI(); } catch (e) {}
       } else {
         btn.classList.add('wrong-picked');
+        if (typeof quizWrongList !== "undefined" && !quizWrongList.includes(quizFocusIndex)) quizWrongList.push(quizFocusIndex);
         quizWrongCount = (typeof quizWrongCount === "number" ? quizWrongCount : 0) + 1;
         if (quizWrongCount >= 2) {
           stopQuizTimer();
@@ -520,35 +555,68 @@
       const steps = currentLesson.steps || [];
       const isQuiz = currentIndex >= steps.length && currentLesson.quiz;
 
-      // Phím đỏ (403) hoặc phím 0 để xóa cache & làm mới
-      if (c === 403 || k === "0") {
-        forceReloadTV();
-        return;
-      }
+      if (c === 403 || k === "0") { forceReloadTV(); return; }
 
       if (isQuiz) {
         const opts = currentLesson.quiz.options || [];
-        if (k === "ArrowLeft" || c === 37) {
-          quizFocusIndex = (quizFocusIndex - 1 + opts.length) % opts.length;
-          render();
+        const timerBtns = document.querySelectorAll(".timer-btn");
+        const reloadBtn = Array.from(document.querySelectorAll("button")).find(b => b.textContent.includes("Làm mới"));
+
+        if (k === "ArrowUp" || c === 38) {
+          quizZone = Math.max(0, quizZone - 1);
+          applyQuizFocus();
+        } else if (k === "ArrowDown" || c === 40) {
+          quizZone = Math.min(2, quizZone + 1);
+          applyQuizFocus();
+        } else if (k === "ArrowLeft" || c === 37) {
+          if (quizZone === 0 && timerBtns.length > 0) {
+            quizTimerFocus = 0;
+            applyQuizFocus();
+          } else if (quizZone === 1) {
+            if (quizFocusIndex === 0) {
+              // Đang ở đáp án đầu tiên mà bấm ◄ thì lùi về Bước 3
+              currentIndex = Math.max(0, steps.length - 1);
+              render();
+            } else {
+              quizFocusIndex--;
+              render();
+              applyQuizFocus();
+            }
+          }
         } else if (k === "ArrowRight" || c === 39) {
-          quizFocusIndex = (quizFocusIndex + 1) % opts.length;
-          render();
+          if (quizZone === 0 && timerBtns.length > 1) {
+            quizTimerFocus = 1;
+            applyQuizFocus();
+          } else if (quizZone === 1) {
+            quizFocusIndex = Math.min(opts.length - 1, quizFocusIndex + 1);
+            render();
+            applyQuizFocus();
+          }
         } else if (k === "Enter" || c === 13) {
-          checkQuizAnswer();
-        } else if (k === "ArrowUp" || c === 38) {
-          if (typeof pollLesson === "function") pollLesson();
+          if (quizZone === 0 && timerBtns.length > 0) {
+            if (quizTimerFocus === 0) startQuizTimer(2, 20);
+            else startQuizTimer(5, 10);
+            quizZone = 1;
+            applyQuizFocus();
+          } else if (quizZone === 2 && reloadBtn) {
+            reloadBtn.click();
+          } else {
+            checkQuizAnswer();
+            applyQuizFocus();
+          }
         }
       } else {
         if (k === "ArrowLeft" || c === 37) {
           if (currentIndex > 0) { currentIndex--; render(); }
         } else if (k === "ArrowRight" || c === 39) {
-          if (currentIndex < steps.length) { currentIndex++; render(); }
+          if (currentIndex < steps.length) { currentIndex++; render(); quizZone = 1; }
         } else if (k === "Enter" || c === 13) {
           const st = steps[currentIndex];
           if (st && st.speech) speak(st.speech);
         } else if (k === "ArrowUp" || c === 38) {
           if (typeof pollLesson === "function") pollLesson();
+        } else if (k === "ArrowDown" || c === 40) {
+          forceReloadTV();
         }
       }
     });
@@ -559,6 +627,12 @@
     let quizBonusPoints = 10;
     let quizTimerLocked = false;
     let quizWrongCount = 0;
+          quizWrongList = [];
+          quizZone = 1;
+          quizTimerFocus = 0;
+    let quizWrongList = [];
+    let quizZone = 1;
+    let quizTimerFocus = 0;
 
     function startQuizTimer(minutes, pts) {
       if (quizTimerLocked) return;
@@ -612,6 +686,9 @@
           quizFocusIndex = 0;
           quizAnswered = false;
           quizWrongCount = 0;
+          quizWrongList = [];
+          quizZone = 1;
+          quizTimerFocus = 0;
           quizTimerLocked = false;
           if (typeof stopQuizTimer === "function") stopQuizTimer();
           if (typeof render === "function") render();
