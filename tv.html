@@ -720,43 +720,67 @@ window.onerror = function(msg, url, line) {
     setInterval(pollLesson, 2000);
 
   
+    function pickVoice(langPrefix) {
+      try {
+        var vs = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+        for (var i = 0; i < vs.length; i++) {
+          if ((vs[i].lang || "").toLowerCase().indexOf(langPrefix) === 0) return vs[i];
+        }
+      } catch (e) {}
+      return null;
+    }
+
     function speakWithLang(text, lang, onEnd) {
       if (!text || !String(text).trim()) { if (onEnd) onEnd(); return; }
-      const clean = ", , " + String(text).trim();
-      const targetLang = (lang === "en") ? "en-US" : "vi-VN";
+      var raw = String(text).trim();
+      var clean = ". . . " + raw;
+      var targetLang = (lang === "en") ? "en-US" : "vi-VN";
+      var done = false;
+      function finish() {
+        if (done) return;
+        done = true;
+        if (onEnd) onEnd();
+      }
       try {
         if (window.speechSynthesis) {
           window.speechSynthesis.cancel();
-          const u = new SpeechSynthesisUtterance(clean);
+          var u = new SpeechSynthesisUtterance(clean);
           u.lang = targetLang;
-          u.rate = (lang === "en") ? 0.88 : 0.95;
-          u.onend = function() { if (onEnd) onEnd(); };
-          u.onerror = function() { if (onEnd) onEnd(); };
-          setTimeout(function() { window.speechSynthesis.speak(u); }, 600);
+          var v = pickVoice(lang === "en" ? "en" : "vi");
+          if (v) u.voice = v;
+          u.rate = (lang === "en") ? 0.85 : 0.93;
+          u.onend = finish;
+          u.onerror = finish;
+          // Phong truong hop Tizen TV khong goi onend: tu dong chuyen tiep sau khi uoc luong thoi gian doc
+          var estMs = Math.max(2500, Math.min(18000, raw.length * (lang === "en" ? 95 : 85) + 1800));
+          setTimeout(function() {
+            window.speechSynthesis.speak(u);
+          }, 900);
+          setTimeout(finish, estMs + 1000);
           return;
         }
       } catch (e) {}
       if (typeof speak === "function") speak(clean);
-      if (onEnd) setTimeout(onEnd, 1800);
+      setTimeout(finish, 2500);
     }
 
     function speakLessonStep(st) {
       if (!st) return;
-      const isEn = (currentLesson && (currentLesson.subject === "en" || /[A-Za-z]{3,}/.test(st.visual || "")));
-      const speechText = st.speech || "";
-      const visualText = st.visual || "";
+      var isEn = (currentLesson && (currentLesson.subject === "en" || /[A-Za-z]{3,}/.test(st.visual || "")));
+      var speechText = st.speech || "";
+      var visualText = st.visual || "";
 
       if (isEn && visualText && /[A-Za-z]{2,}/.test(visualText)) {
-        const enParts = visualText.split("\\n").map(function(line) {
+        var enParts = visualText.split("\\n").map(function(line) {
           return line.split(":")[0].split("=")[0].replace(/_+/g, " blank ").replace(/[\[\]{}|]+/g, " ").trim();
         }).filter(function(p) { return /[A-Za-z]{2,}/.test(p); });
-        const cleanEn = enParts.join(". ");
+        var cleanEn = enParts.join(". ");
 
         if (cleanEn) {
           speakWithLang(speechText, "vi", function() {
             setTimeout(function() {
               speakWithLang(cleanEn, "en");
-            }, 500);
+            }, 400);
           });
           return;
         }
