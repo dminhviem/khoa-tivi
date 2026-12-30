@@ -649,25 +649,49 @@ window.onerror = function(msg, url, line) {
     quizZone = 0;
     quizTimerFocus = 0;
 
-    function startQuizTimer(minutes, pts) {
+    function startQuizTimer(mins, pts) {
       if (quizTimerLocked) return;
       quizTimerLocked = true;
       if (quizTimerInterval) clearInterval(quizTimerInterval);
-      quizTimeLeft = minutes * 60;
-      quizBonusPoints = pts;
-      // Khóa cả 2 nút chọn mức thử thách để bé không đổi giữa chừng
-      document.querySelectorAll(".timer-btn").forEach(btn => {
-        btn.disabled = true;
-      });
-      updateTimerUI();
-      quizTimerInterval = setInterval(() => {
-        quizTimeLeft--;
-        if (quizTimeLeft <= 0) {
+      var elapsedSec = 0;
+      window.quizElapsedSec = 0;
+      var msgEl = document.getElementById("quiz-msg") || document.querySelector(".quiz-feedback");
+      if (msgEl) msgEl.innerText = "⏱ Đã bắt đầu tính giờ! Dưới 2p (+20đ) | 2-5p (+10đ) | Quá 5p (sai)";
+      speakWithLang("Bắt đầu tính giờ! Con chọn đáp án nhé.", "vi");
+
+      quizTimerInterval = setInterval(function() {
+        if (quizAnswered) {
           clearInterval(quizTimerInterval);
           quizTimerInterval = null;
-          quizTimeLeft = 0;
+          return;
         }
-        updateTimerUI();
+        elapsedSec++;
+        window.quizElapsedSec = elapsedSec;
+        var mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+        var ss = String(elapsedSec % 60).padStart(2, "0");
+        var tier = (elapsedSec <= 120) ? "+20đ" : "+10đ";
+        var timerBtns = document.querySelectorAll(".quiz-timer-btn, .timer-btn");
+        if (timerBtns.length > 0) {
+          timerBtns[0].innerText = "⏱ " + mm + ":" + ss + " (" + tier + ")";
+        }
+
+        if (elapsedSec >= 300) {
+          clearInterval(quizTimerInterval);
+          quizTimerInterval = null;
+          quizAnswered = true;
+          if (msgEl) msgEl.innerText = "⏰ Quá 5 phút! Mặc định chưa đúng — đáp án sẽ hiện sau 5 giây...";
+          speakWithLang("Quá 5 phút rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
+          setTimeout(function() {
+            var q = (currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
+            var btns = document.querySelectorAll(".quiz-opt, .opt-btn");
+            if (q && btns.length > 0 && typeof q.answer === "number" && btns[q.answer]) {
+              btns[q.answer].style.background = "#16a34a";
+              btns[q.answer].style.borderColor = "#4ade80";
+              btns[q.answer].style.color = "#fff";
+            }
+            if (msgEl) msgEl.innerText = "✅ Đáp án đúng là ô màu xanh nhé!";
+          }, 5000);
+        }
       }, 1000);
     }
 
@@ -746,33 +770,55 @@ window.onerror = function(msg, url, line) {
       return null;
     }
 
+    var currentAudioObj = null;
     function speakWithLang(text, lang, onEnd) {
       if (!text || !String(text).trim()) { if (onEnd) onEnd(); return; }
       var raw = String(text).trim();
-      var clean = ", " + raw;
-      var targetLang = (lang === "en") ? "en-US" : "vi-VN";
+      var tl = (lang === "en") ? "en" : "vi";
       var stEl = document.getElementById("tts-status") || document.getElementById("voiceStatus");
-      if (stEl) stEl.innerText = (lang === "en" ? "🔊 EN: " : "🔊 VI: ") + raw.slice(0, 22) + "...";
+      if (stEl) stEl.innerText = (tl === "en" ? "🔊 EN: " : "🔊 VI: ") + raw.slice(0, 22) + "...";
+
+      try { if (currentAudioObj) { currentAudioObj.pause(); currentAudioObj = null; } } catch (e) {}
+      try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+
       var done = false;
       function finish() {
         if (done) return;
         done = true;
         if (onEnd) onEnd();
       }
+
+      // Chia nho neu cau qua dai (> 180 ky tu) vi translate_tts gioi han do dai
+      var chunk = raw.slice(0, 180);
+      var url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(chunk);
       try {
-        if (window.speechSynthesis) {
-          var u = new SpeechSynthesisUtterance(clean);
-          u.lang = targetLang;
-          u.rate = (lang === "en") ? 0.85 : 0.95;
-          u.onend = finish;
-          u.onerror = finish;
-          window.speechSynthesis.speak(u);
-          var estMs = Math.max(2200, Math.min(18000, raw.length * (lang === "en" ? 95 : 85) + 1200));
-          setTimeout(finish, estMs);
-          return;
+        var a = new Audio(url);
+        currentAudioObj = a;
+        a.onended = finish;
+        a.onerror = function() {
+          // Du phong speechSynthesis neu khong tai duoc MP3
+          try {
+            if (window.speechSynthesis) {
+              var u = new SpeechSynthesisUtterance(raw);
+              u.lang = (tl === "en") ? "en-US" : "vi-VN";
+              u.rate = (tl === "en") ? 0.88 : 0.95;
+              u.onend = finish;
+              u.onerror = finish;
+              window.speechSynthesis.speak(u);
+              setTimeout(finish, Math.max(2500, raw.length * 90));
+              return;
+            }
+          } catch (e2) {}
+          finish();
+        };
+        var p = a.play();
+        if (p && p.catch) {
+          p.catch(function() { a.onerror(); });
         }
+        setTimeout(finish, Math.max(3000, chunk.length * 100 + 2000));
+        return;
       } catch (e) {}
-      setTimeout(finish, 2000);
+      finish();
     }
 
     function speakLessonStep(st) {
