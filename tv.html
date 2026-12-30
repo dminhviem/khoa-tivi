@@ -376,7 +376,7 @@
     let currentAudio = null;
     function speak(text) {
       if (!text) return;
-      text = \"... \" + String(text).trim();
+      text = "... " + String(text).trim();
       const status = document.getElementById('voiceStatus');
       if (currentAudio) {
         currentAudio.pause();
