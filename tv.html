@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV</title>
+  <title>Cô Giáo TV 4.0</title>
+  <script src="progress-v4.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -567,6 +568,56 @@
       transform: scale(1.03);
     }
 
+    /* Cô Giáo TV 4.0 */
+    body{padding:70px 3vw 22px;background:radial-gradient(ellipse at 30% 15%,#204866,#101e36 68%)}
+    #tv-top-bar{width:max-content;max-width:98vw;gap:5px;padding:5px 8px}
+    .tv-nav-btn{padding:6px .75vw;font-size:clamp(12px,1.2vw,18px)}
+    #nav-club{background:#5943bc;color:#fff}
+    #nav-hint-key{white-space:nowrap}
+    .header{font-size:clamp(20px,2vw,32px)}
+    .footer{font-size:clamp(15px,1.52vw,25px)}
+    #sync-v4{font-size:13px;color:#b6dae8;margin-bottom:5px}
+    .mountain-box{top:135px}
+    #voiceStatus{max-width:34%;text-align:right}
+    #club{display:none;position:fixed;inset:0;z-index:1050;padding:3vh 4vw;background:radial-gradient(ellipse at 30% 0,#24446b,#08162f 72%);overflow:auto;font-size:clamp(16px,1.48vw,28px);color:#f4f9ff;text-align:left}
+    #club *{box-sizing:border-box}
+    #club .bar,#club .rail,#club .between,#club .mission,#club .panel-foot{display:flex;align-items:center;gap:.65em}
+    #club .bar,#club .between,#club .panel-foot{justify-content:space-between}
+    #club h1,#club h2,#club p{margin:0}
+    #club h1{font-size:1.55em;letter-spacing:-.025em}
+    #club h2{font-size:1.4em;line-height:1.22}
+    #club .sub{color:#b7cde7;font-size:.86em;line-height:1.42}
+    #club .metrics{font-weight:700;color:#b5f7e4;word-spacing:3px}
+    #club .rail{margin:2.8vh 0;gap:.75em}
+    #club button{cursor:pointer;font:inherit;border:1px solid #4a6583;background:#203956;color:#f6fbff;font-weight:650;border-radius:.8em;padding:.64em .95em;text-align:center;min-height:2.55em;outline:0;margin:0}
+    #club .rail button{flex:1;font-size:.94em}
+    #club button.current{background:#624cbe;border-color:#a494ff}
+    #club button.primary{background:#6df0c5;color:#0e313d;border-color:#6df0c5}
+    #club button.modal-focused{outline:4px solid #ffdc72!important;outline-offset:3px;box-shadow:0 0 0 3px #0d1e39,0 0 20px #ffda4a50;transform:none}
+    #club .cols{display:grid;grid-template-columns:39fr 61fr;gap:1.5em}
+    #club .card4{border-radius:1.25em;overflow:hidden;background:linear-gradient(120deg,#1d3757,#162b49);border:1px solid #375579;min-width:0}
+    #club .pad{padding:1.18em}
+    #club .land{display:block;width:100%;height:clamp(168px,33vh,460px);background:#8dddff}
+    #club .petinfo{padding:.9em 1.2em 1.05em}
+    #club .mission{padding:.88em 0;border-bottom:1px solid #385472}
+    #club .mission:last-child{border:none}
+    #club .mission .progress{flex:1}
+    #club .num{border-radius:14px;font-size:1.13em;background:#314d70;padding:.5em;min-width:2.35em;text-align:center}
+    #club .reward{color:#ffdb7c;font-size:.95em;font-weight:bold}
+    #club .track{height:.42em;border-radius:2em;background:#0a1d37;margin:.55em 0 .3em;overflow:hidden}
+    #club .track i{height:100%;display:block;background:linear-gradient(90deg,#46d4ba,#acf2a2);border-radius:inherit}
+    #club .panel-foot{margin:2.8vh 0 0;flex-wrap:wrap}
+    #club .grid{display:grid;grid-template-columns:1fr 1fr;gap:.9em;margin-top:1em}
+    #club .grid button{font-size:.95em;overflow-wrap:anywhere}
+    #club .hint{margin-top:2.3vh;line-height:1.5;color:#ccdaef;font-size:.87em;display:flex;gap:1em;justify-content:space-between}
+    #club .note{color:#ffe594;font-weight:650}
+    #club .question{font-size:1.55em;margin:.7em 0;line-height:1.28}
+    #club .result{padding:1em;border-radius:14px;background:#0e2440;color:#ffe28a;margin:.9em 0}
+    #club .stat{font-size:1.1em;color:#75eed0;font-weight:700}
+    #club .shop{max-height:55vh;overflow:auto;padding:1em .55em}
+    @media(max-height:640px){#club{font-size:clamp(14px,2.6vh,18px);padding:2vh 4vw}#club .rail{margin:2.5vh 0}#club .mission{padding:.6em 0}#club .pad{padding:.9em}#club .land{height:31vh}}
+    @media(max-width:990px){#nav-hint-key{display:none}#tv-top-bar{gap:3px}.tv-nav-btn{font-size:1.35vw;padding:.55em .4vw}}
+
   </style>
 <script>
 window.onerror = function(msg, url, line) {
@@ -589,10 +640,13 @@ window.onerror = function(msg, url, line) {
     <button class="tv-nav-btn" id="nav-syl" onclick="openSyllabus()">📚 Học chủ đề</button>
     <button class="tv-nav-btn" id="nav-rv" onclick="openSmartReview()">🧠 Ôn tập</button>
     <button class="tv-nav-btn" id="nav-wb" onclick="openWorldMap()">🗺️ Bản đồ</button>
+    <button class="tv-nav-btn" id="nav-club" onclick="Club.open()">🌤 Đảo Mây 4.0</button>
     <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><button class="tv-nav-btn" id="nav-reload" onclick="location.reload(true)">🔄 Làm mới</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
   </div>
 
 
+  <div id="club" role="dialog" aria-modal="true" aria-label="Đảo Mây" style="display:none"></div>
+  <div id="sync-v4" role="status"></div>
   <div id="profile-bar">
     <button class="prof-btn" id="prof-be1" onclick="setChildProfile('be1_lop1')">👶 Bé Lớp 1</button>
     <button class="prof-btn" id="prof-be2" onclick="setChildProfile('be2_lop4')">🎒 Bé Lớp 4</button>
@@ -613,8 +667,8 @@ window.onerror = function(msg, url, line) {
     <div style="font-size:14px;color:#cbd5e1;" id="mPoints">0 điểm</div>
   </div>
   <div class="stage" id="stage">
-    <div class="visual">Hãy chụp bài tập trên điện thoại nhé!</div>
-    <div class="speech">Cô giáo TV đang sẵn sàng giảng bài cho các bé.</div>
+    <div class="visual">Chào mừng con đến Đảo Mây!</div>
+    <div class="speech">Bấm ▼ chọn Đảo Mây để nhận nhiệm vụ hoặc gửi bài từ điện thoại.</div>
   </div>
 
   <div class="footer">
@@ -623,13 +677,33 @@ window.onerror = function(msg, url, line) {
   </div>
 
   <script>
-    const DB_SCORE_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/score.json";
-    let scoreData = { level: 0, points: 0 };
-    let scoreLoaded = false;
-    let scoreLoading = false;
-    let scoreSaving = false;
-    let scoreDirty = false;
-    let quizAnswered = false;
+    let currentChildProfile = "be2_lop4";
+    try {
+      const saved = localStorage.getItem("cogiaotv_profile");
+      if (Object.keys(Study.profiles).includes(saved)) currentChildProfile = saved;
+    } catch (e) {}
+    const journal = () => Study.open(currentChildProfile);
+    let scoreData = {level:0, points:0};
+    let quizAnswered = false, quizHinted = false;
+    let quizOwner = null;
+    const watched = new Set();
+    function showProgress(){
+      const j=journal(), state=j.model();
+      scoreData = {level:state.level, points:state.points};
+      updateMountainUI();
+      document.getElementById("sync-v4").textContent = j.status();
+      const status=document.getElementById("club-status");
+      if(status) status.textContent=j.status();
+    }
+    function loadProgress(){
+      const pid=currentChildProfile, j=journal();
+      if (!watched.has(pid)) {
+        watched.add(pid);
+        j.subscribe(()=>{ if (pid===currentChildProfile) showProgress(); });
+      }
+      showProgress();
+      j.refresh();
+    }
 
     function updateMountainUI() {
       const pct = Math.min(100, Math.max(0, (scoreData.level / 10) * 100));
@@ -643,67 +717,6 @@ window.onerror = function(msg, url, line) {
       if (sPts) sPts.textContent = `${scoreData.points}đ`;
     }
 
-    async function loadScore() {
-      if (scoreLoaded || scoreLoading) return;
-      scoreLoading = true;
-      try {
-        const res = await fetch(DB_SCORE_URL + "?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) return;
-        const data = await res.json();
-        // Chỉ null biểu thị chưa có điểm. Không ghi đè dữ liệu không đọc được.
-        if (data !== null) {
-          if (!Number.isFinite(data.level) || !Number.isFinite(data.points)) return;
-          // Trước khi tải xong, scoreData chỉ chứa phần thưởng vừa nhận trên TV.
-          data.level = Math.min(10, data.level + scoreData.level);
-          data.points += scoreData.points;
-          scoreData = data;
-        }
-        scoreLoaded = true;
-        updateMountainUI();
-        if (scoreDirty) saveScore();
-      } catch (e) {
-        // Giữ phần thưởng trong bộ nhớ để thử lại khi có điểm mới.
-      } finally {
-        scoreLoading = false;
-        if (!scoreLoaded && scoreDirty) showUnsavedScore();
-      }
-    }
-
-    function showUnsavedScore() {
-      const label = document.getElementById("mPoints");
-      if (label) label.textContent = scoreData.points + "đ (chưa lưu)";
-    }
-
-    async function saveScore() {
-      scoreDirty = true;
-      updateMountainUI();
-      if (!scoreLoaded) {
-        showUnsavedScore();
-        return loadScore();
-      }
-      if (scoreSaving) return;
-      scoreSaving = true;
-      try {
-        // Ghi tuần tự, không để lượt lưu cũ hoàn tất sau lượt mới.
-        while (scoreDirty) {
-          scoreDirty = false;
-          const res = await fetch(DB_SCORE_URL, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(scoreData)
-          });
-          if (!res.ok) throw new Error("Không lưu được điểm");
-        }
-        updateMountainUI();
-      } catch (e) {
-        scoreDirty = true;
-        showUnsavedScore();
-      } finally {
-        scoreSaving = false;
-      }
-    }
-
-    loadScore();
     const DB_LESSON_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/currentLesson.json";
 
     let currentLesson = null;
@@ -856,8 +869,7 @@ window.onerror = function(msg, url, line) {
         quizAnswered = true;
         stopQuizTimer();
         const pts = quizPoints(window.quizElapsedSec);
-        scoreData.level = Math.min(10, (scoreData.level || 0) + 1);
-        scoreData.points = (scoreData.points || 0) + pts;
+        logQuizResultToFirebase(true, "correct", pts);
         if (scoreData.level >= 10) {
           quizFeedbackText = `🎉 CHÚC MỪNG! Con đã lên tới ĐỈNH NÚI! (+${pts} điểm)`;
           speak("Chúc mừng con đã leo lên tới đỉnh núi rồi! Giỏi quá!");
@@ -865,8 +877,6 @@ window.onerror = function(msg, url, line) {
           quizFeedbackText = `🎉 Chính xác! ${q.praise || ""} (+1 bậc leo núi, +${pts} điểm)`;
           speak(`Chính xác! ${q.praise || "Con giỏi lắm!"}`);
         }
-        saveScore();
-        if (typeof updateScoreUI === "function") updateScoreUI();
       } else {
         btn.classList.add("wrong-picked");
         quizWrongList.push(quizFocusIndex);
@@ -874,6 +884,7 @@ window.onerror = function(msg, url, line) {
         if (quizWrongCount >= 2) {
           quizAnswered = true;
           stopQuizTimer();
+          logQuizResultToFirebase(false, "wrong");
           updateTimerUI();
           quizFeedbackText = "❌ Hết lượt chọn rồi! Con xem đáp án đúng màu xanh nhé.";
           speak("Hết lượt chọn rồi! Con xem đáp án đúng trên màn hình nhé.");
@@ -998,6 +1009,8 @@ window.onerror = function(msg, url, line) {
       quizRevealTimer = null;
       quizTimerLocked = false;
       quizAnswered = false;
+      quizOwner = null;
+      quizHinted = false;
       window.quizElapsedSec = 0;
       quizFeedbackText = "";
       quizWrongCount = 0;
@@ -1010,6 +1023,7 @@ window.onerror = function(msg, url, line) {
     function startQuizTimer() {
       if (quizTimerLocked || quizAnswered) return;
       quizTimerLocked = true;
+      quizOwner = currentChildProfile;
       quizStartedAt = performance.now();
       window.quizElapsedSec = 0;
       updateTimerUI();
@@ -1053,30 +1067,39 @@ window.onerror = function(msg, url, line) {
       showQuizFeedback();
     }
 
+    let polling = false;
     function pollLesson() {
+      if (polling) return;
+      const pid = currentChildProfile;
       try {
         var xhr = new XMLHttpRequest();
+        polling = true;
+        xhr.timeout = 10000;
+        xhr.onloadend = () => { polling = false; };
         xhr.open("GET", DB_LESSON_URL + "?t=" + Date.now(), true);
         xhr.onreadystatechange = function() {
           if (xhr.readyState === 4 && xhr.status === 200) {
             try {
               var data = JSON.parse(xhr.responseText);
-              if (!data || !data.updatedAt) return;
+              if (!data || !data.updatedAt || pid !== currentChildProfile) return;
+              if (data.profile && data.profile !== pid) return;
+              if (!data.profile && ((Number(data.grade)===1 && pid!=="be1_lop1") ||
+                  (Number(data.grade)===4 && pid!=="be2_lop4"))) return;
+              if (!Array.isArray(data.steps) || (!data.steps.length && !data.quiz)) return;
               if (data.updatedAt !== lastUpdatedAt) {
                 lastUpdatedAt = data.updatedAt;
                 currentLesson = data;
                 currentIndex = 0;
                 resetQuiz();
+                resetHintLadder();
                 if (typeof render === "function") render();
               }
             } catch (err) {}
           }
         };
         xhr.send();
-      } catch (e) {}
+      } catch (e) { polling = false; }
     }
-    pollLesson();
-    setInterval(pollLesson, 2000);
 
   
     function pickVoice(langPrefix) {
@@ -1202,9 +1225,6 @@ window.onerror = function(msg, url, line) {
   <div id="cache-toast">✅ Đã xóa cache! Đang tải bản mới...</div>
 
   <script>
-    var FB_BASE_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap";
-    var currentChildProfile = localStorage.getItem("cogiaotv_profile") || "be2_lop4";
-
     function updateProfileUI() {
       var b1 = document.getElementById("prof-be1");
       var b2 = document.getElementById("prof-be2");
@@ -1213,40 +1233,37 @@ window.onerror = function(msg, url, line) {
     }
 
     function setChildProfile(pid) {
-      // Không để đồng hồ hoặc lời giải của bé trước chạy sang hồ sơ mới.
-      if (pid !== currentChildProfile && quizTimerLocked) {
+      if (!Object.keys(Study.profiles).includes(pid)) return;
+      if (pid !== currentChildProfile) {
         resetQuiz();
-        if (currentLesson && currentLesson.quiz && currentIndex >= (currentLesson.steps || []).length) render();
+        resetHintLadder();
+        closeAllModals();
+        currentChildProfile = pid;
+        currentLesson = null;
+        currentIndex = 0;
+        lastUpdatedAt = 0;
+        document.getElementById("stage").innerHTML = '<div class="visual">Chọn Học chủ đề hoặc Đảo Mây</div>';
+        document.getElementById("lessonTitle").textContent = Study.profiles[pid];
+        document.getElementById("stepCounter").textContent = "Sẵn sàng";
+        try { localStorage.setItem("cogiaotv_profile", pid); } catch (e) {}
+        loadProgress();
+        pollLesson();
       }
-      currentChildProfile = pid;
-      try { localStorage.setItem("cogiaotv_profile", pid); } catch (e) {}
       updateProfileUI();
-      if (typeof speakWithLang === "function") {
-        speakWithLang(pid === "be1_lop1" ? "Chào bé lớp 1 nhé!" : "Chào bé lớp 4 nhé!", "vi");
-      }
+      syncNavActive();
+      speakWithLang(pid === "be1_lop1" ? "Chào bé lớp 1 nhé!" : "Chào bé lớp 4 nhé!", "vi");
     }
 
-    function logQuizResultToFirebase(isCorrect, reason) {
-      try {
-        var q = (typeof currentLesson !== "undefined" && currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
-        var title = (typeof currentLesson !== "undefined" && currentLesson && currentLesson.title) ? currentLesson.title : "Bài học";
-        var now = Date.now();
-        var record = {
-          profile: currentChildProfile,
-          title: title,
-          question: q ? (q.question || "") : "",
-          isCorrect: !!isCorrect,
-          reason: reason || (isCorrect ? "correct" : "wrong"),
-          elapsedSec: window.quizElapsedSec || 0,
-          createdAt: now,
-          // Hen on tap cach quang: sai/het gio -> ngay hom sau (+1 ngay); dung -> +3 ngay
-          nextReviewAt: now + (isCorrect ? 3 : 1) * 86400000
-        };
-        var xhr = new XMLHttpRequest();
-        xhr.open("POST", FB_BASE_URL + "/history/" + currentChildProfile + ".json", true);
-        xhr.setRequestHeader("Content-Type", "application/json");
-        xhr.send(JSON.stringify(record));
-      } catch (e) {}
+    function logQuizResultToFirebase(isCorrect, reason, points=0) {
+      if (!quizOwner || quizOwner!==currentChildProfile || !currentLesson) return;
+      const q=currentLesson.quiz;
+      Study.open(quizOwner).append("answer", {
+        title: String(currentLesson.title||"Bài tập").slice(0,140),
+        subject: Study.subject(currentLesson.subject),
+        question: String(q.question||"").slice(0,400),
+        isCorrect, reason, points, wrongCount:quizWrongCount, hinted:quizHinted,
+        elapsedSec:window.quizElapsedSec||0, nextReviewAt:Date.now()+(isCorrect?3:1)*Study.DAY
+      });
     }
 
     window.addEventListener("load", function() {
@@ -1264,7 +1281,7 @@ window.onerror = function(msg, url, line) {
     var lastHintLessonKey = "";
 
     function getHintMessages() {
-      var st = (typeof steps !== "undefined" && typeof currentIndex !== "undefined" && steps[currentIndex]) ? steps[currentIndex] : null;
+      var st = currentLesson && currentLesson.steps && currentLesson.steps[currentIndex];
       var q = (typeof currentLesson !== "undefined" && currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
       var isEn = (typeof currentLesson !== "undefined" && currentLesson && currentLesson.subject === "en");
 
@@ -1285,6 +1302,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function nextHintTier() {
+      if (currentLesson && !quizAnswered && currentIndex >= (currentLesson.steps || []).length) quizHinted = true;
       var key = (typeof currentLesson !== "undefined" && currentLesson ? (currentLesson.updatedAt || currentLesson.title) : "") + "_" + (typeof currentIndex !== "undefined" ? currentIndex : 0);
       if (key !== lastHintLessonKey) {
         lastHintLessonKey = key;
@@ -1335,33 +1353,17 @@ window.onerror = function(msg, url, line) {
       session.reviewReady = false;
       body.innerText = "Đang tìm các câu cần ôn cho bé...";
 
-      var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
-      var url = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/history/" + pid + ".json?t=" + Date.now();
-      var xhr = new XMLHttpRequest();
-      xhr.open("GET", url, true);
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState !== 4 || session !== modalSession) return;
-        if (xhr.status !== 200) {
-          body.innerText = "Chưa tải được dữ liệu ôn tập.";
+      const j=journal();
+      j.refresh().then(()=>{
+        if (session!==modalSession || session.profile!==currentChildProfile) return;
+        rvList=j.model().due;
+        session.reviewReady=true;
+        if(!rvList.length && j.status().includes("Chưa tải")){
+          body.textContent="Chưa tải được lịch sử. Thử lại khi có mạng.";
           return;
         }
-        var data = {};
-        try { data = JSON.parse(xhr.responseText || "{}") || {}; } catch (e) {}
-        var now = Date.now();
-        rvList = [];
-        Object.keys(data).forEach(function(k) {
-          var item = data[k];
-          if (!item) return;
-          if (!item.isCorrect || (item.nextReviewAt && item.nextReviewAt <= now)) {
-            item._key = k;
-            rvList.push(item);
-          }
-        });
-        rvIdx = 0;
-        session.reviewReady = true;
         renderReviewItem();
-      };
-      xhr.send();
+      });
     }
 
     function renderReviewItem() {
@@ -1373,10 +1375,10 @@ window.onerror = function(msg, url, line) {
         return;
       }
       var it = rvList[rvIdx % rvList.length];
-      var reasonTxt = (it.reason === "timeout") ? "Quá 5 phút" : "Chưa đúng";
+      var reasonTxt = it.reviewed || it.isCorrect ? "Đến lịch ôn" : it.reason === "timeout" ? "Hết giờ" : "Chưa đúng";
       var qTxt = it.question || it.title || "Bài tập cần ôn lại";
       body.innerHTML = "<div style='font-size:15px;color:#fbbf24;margin-bottom:6px;'>Câu " + ((rvIdx % rvList.length) + 1) + "/" + rvList.length + " • (" + reasonTxt + ")</div>"
-        + "<div>" + qTxt + "</div>";
+        + "<div>" + Study.esc(qTxt) + "</div>";
       if (typeof speakWithLang === "function") speakWithLang(qTxt, "vi");
     }
 
@@ -1390,14 +1392,7 @@ window.onerror = function(msg, url, line) {
       if (!modalSession || !modalSession.reviewReady || modalSession.profile !== currentChildProfile) return;
       if (rvList.length === 0) { closeSmartReview(); return; }
       var it = rvList[rvIdx % rvList.length];
-      var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
-      if (it && it._key) {
-        var patchUrl = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/history/" + pid + "/" + it._key + ".json";
-        var xhr = new XMLHttpRequest();
-        xhr.open("PATCH", patchUrl, true);
-        xhr.setRequestHeader("Content-Type", "application/json");
-        xhr.send(JSON.stringify({ isCorrect: true, nextReviewAt: Date.now() + 3 * 86400000 }));
-      }
+      journal().append("review", {target:it.id});
       rvList.splice(rvIdx % rvList.length, 1);
       if (typeof speakWithLang === "function") speakWithLang("Giỏi lắm! Cô đã hẹn ôn lại câu này sau 3 ngày nữa.", "vi");
       renderReviewItem();
@@ -1442,36 +1437,18 @@ window.onerror = function(msg, url, line) {
         if (card) focusWorldItem(card);
       }
 
-      var pid = (typeof currentChildProfile !== "undefined" ? currentChildProfile : "be2_lop4");
-      var url = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/history/" + pid + ".json?t=" + Date.now();
-      var xhr = new XMLHttpRequest();
-      xhr.open("GET", url, true);
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState !== 4 || session !== modalSession) return;
-        var data;
-        try {
-          if (xhr.status !== 200) throw new Error();
-          data = JSON.parse(xhr.responseText) || {};
-        } catch (e) {
-          sub.innerText = "Chưa tải được huy hiệu. Con vẫn có thể chọn môn học.";
-          return;
-        }
-        var keys = Object.keys(data);
-        var total = 0, correct = 0, fixed = 0;
-        keys.forEach(function(k) {
-          var r = data[k];
-          if (!r) return;
-          total++;
-          if (r.isCorrect) correct++;
-          if (r.isCorrect && r.reason === "timeout") fixed++;
-        });
-        var label = (pid === "be1_lop1") ? "👶 Bé Lớp 1" : "🎒 Bé Lớp 4";
-        sub.innerText = label + " • Đã làm: " + total + " câu | Đúng độc lập: " + correct + " câu";
+      const pid = currentChildProfile, j=journal();
+      j.refresh().then(()=>{
+        if (session!==modalSession || pid!==currentChildProfile) return;
+        const state=j.model(), total=state.rows.length,correct=state.first;
+        const fixed=state.rows.filter(r=>!r.isCorrect && r.reviewed || r.isCorrect && r.wrongCount>0).length;
+        sub.textContent=Study.profiles[pid]+" • "+total+" lượt | Đúng độc lập "+correct+" | Đã ôn "+state.reviews+
+          (j.status().includes("Chưa tải") ? " • Chưa tải đủ" : "");
 
         var badges = [
           { name: "🌱 Người Mới Bắt Đầu", ok: total >= 1, detail: "Hoàn thành câu đầu tiên." },
           { name: "💪 Tự Lập Nhỏ", ok: correct >= 3, detail: "Trả lời đúng 3 câu. Đã đúng " + correct + " câu." },
-          { name: "🔄 Kiên Trì Sửa Lỗi", ok: fixed >= 1 || correct >= 1, detail: "Trả lời đúng hoặc sửa đúng một câu." },
+          { name: "🔄 Kiên Trì Sửa Lỗi", ok: fixed >= 1, detail: "Ôn lại một câu sai hoặc làm đúng ở lần thử thứ hai." },
           { name: "⭐ Nhà Thám Hiểm", ok: total >= 10, detail: "Hoàn thành 10 câu. Đã làm " + total + " câu." }
         ];
         badges.forEach(function(b) {
@@ -1489,8 +1466,7 @@ window.onerror = function(msg, url, line) {
         if (!previousSubject && modal.querySelector(".wb-card.modal-focused") && typeof speakWithLang === "function") {
           speakWithLang("Chào mừng con đến với bản đồ học tập và bộ sưu tập huy hiệu nỗ lực!", "vi");
         }
-      };
-      xhr.send();
+      });
     }
 
     function focusWorldItem(btn) {
@@ -1625,7 +1601,6 @@ window.onerror = function(msg, url, line) {
       navMode = false;
       closeAllModals();
       currentLesson = item;
-      steps = item.steps || [];
       currentIndex = 0;
       resetQuiz();
       if (typeof resetHintLadder === "function") resetHintLadder();
@@ -1642,7 +1617,7 @@ window.onerror = function(msg, url, line) {
   <script>
     var navMode = false;
     var navIdx = 0;
-    var navIds = ["nav-be1", "nav-be2", "nav-syl", "nav-rv", "nav-wb", "nav-hint", "nav-reload"];
+    var navIds = ["nav-be1", "nav-be2", "nav-syl", "nav-rv", "nav-wb", "nav-club", "nav-hint", "nav-reload"];
     var modalSession = null;
 
     function syncNavActive() {
@@ -1662,6 +1637,9 @@ window.onerror = function(msg, url, line) {
     }
 
     window.addEventListener("load", function() {
+      loadProgress();
+      pollLesson();
+      setInterval(pollLesson, 2000);
       syncNavActive();
       updateNavFocus();
     });
@@ -1701,6 +1679,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function handleModalKey(modal, c) {
+      if (modal.id === "club") return Club.key(c);
       if (c === 27 || c === 10009 || c === 8) {
         if (modal.id === "syl-modal") return closeSyllabus();
         return closeAllModals();
@@ -1767,7 +1746,7 @@ window.onerror = function(msg, url, line) {
       var isQuiz = currentLesson && currentLesson.quiz &&
         currentIndex >= (currentLesson.steps || []).length;
       // Trong quiz, ▼ đi từ đồng hồ đến đáp án rồi lên thanh menu.
-      if (c === 40 && (!isQuiz || quizZone === 1)) {
+      if (c === 40 && (!isQuiz || !quizTimerLocked || quizZone === 1)) {
         if (!e.repeat) {
           navMode = true;
           updateNavFocus();
@@ -1778,5 +1757,6 @@ window.onerror = function(msg, url, line) {
     }, true);
   </script>
 
+  <script src="club-v4.js"></script>
 </body>
 </html>

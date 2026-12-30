@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Gửi Bài Giảng Lên TV</title>
+  <title>Cô Giáo TV 4.0 • Phụ huynh</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f7fb; margin: 0; padding: 16px; color: #222; }
     .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-width: 500px; margin: auto; }
@@ -49,7 +49,34 @@
       font-size: 13px; color: #a7f3d0;
     }
 
+    #p-tools,.pd-brand {max-width:540px;margin:0 auto 14px;display:flex;gap:8px;align-items:center}
+    .pd-brand{font-size:15px;color:#475d79}.pd-brand b{font-size:21px;color:#2647a4}
+    #p-tools button {margin:0;background:#dfe6f6;color:#2f4367}
+    #p-tools button.selected {background:#3055bd;color:white}
+    #p-dash-box{max-width:540px;padding:0;background:none;border:0;color:#1c3654}
+    #p-dash-box button {margin-top:0}
+    #p-dash-box article,.pd-hero{margin:14px 0;padding:18px;border-radius:20px;color:#e7efff;background:#132b4b;overflow-wrap:anywhere}
+    #p-dash-box article h3 {margin:14px 0 10px;color:#fff}
+    #p-dash-box h3:first-child {margin-top:0}
+    #p-dash-box p, #p-dash-box li {font-size:14px;line-height:1.5;margin:10px 0;color:#cfdaee}
+    #p-dash-box ol {padding-left:20px}
+    #p-dash-box small {display:block;color:#accee8;margin-top:3px}
+    #pd-new input {width:100%;padding:10px;font-size:16px;box-sizing:border-box;border:0;border-radius:10px}
+    #p-dash-box #pd-new button {margin-top:14px;background:#63e5ca;color:#103a40}
+    .pd-hero{background:linear-gradient(125deg,#283998,#256098)}
+    .pd-big{font-size:36px;font-weight:800;margin:5px 0}
+    .pd-line{display:flex;gap:8px;align-items:center;justify-content:space-between;margin:8px 0;font-size:14px}
+    .pd-line button{width:auto;flex-shrink:0;padding:9px 13px;font-size:14px}
+    .pd-chart {display:flex;align-items:flex-end;gap:4px;justify-content:space-between;margin-top:16px}
+    .pd-day {flex:1;text-align:center;font-size:13px}
+    .pd-day div{background:#95b4ed;display:flex;align-items:flex-end;width:64%;margin:4px auto 0;border-radius:4px;overflow:hidden}
+    .pd-day i{background:#63e5ca;width:100%}
+    #p-dash-box .pd-day small{font-size:11px}
+    #p-dash-box .p-stat-card{padding:10px 4px}
+    #p-dash-box .p-stat-lbl{color:#b8cbe2}
+    @media(max-width:360px){body{padding:9px}#p-dash-box article{padding:12px}#p-tools button{font-size:14px}}
   </style>
+  <script src="progress-v4.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js">
     async function extractExcelText(file) {
       const buf = await file.arrayBuffer();
@@ -66,7 +93,9 @@
   </script>
 </head>
 <body>
-  <div class="card">
+  <div class="pd-brand"><b>Đảo Mây</b> • Cô Giáo TV 4.0</div>
+  <nav id="p-tools"><button id="pd-send" class="selected" onclick="showSection(false)">Gửi bài</button><button id="pd-show" onclick="showSection(true)">Báo cáo &amp; Quà</button></nav>
+  <div class="card" id="send-card">
     <h2>📸 Chụp Bài Tập Gửi TV</h2>
 
     <label for="grade">Chọn lớp của bé:</label>
@@ -89,7 +118,7 @@
     <input type="text" id="questionPick" placeholder="Ví dụ: Câu 3, Bài 5, hoặc để trống...">
 
     <label for="apiKey">Gemini API Key (tự lưu trên máy):</label>
-    <input type="text" id="apiKey" placeholder="Dán AIza... vào đây">
+    <input type="password" style="width:100%;box-sizing:border-box;font-size:16px;padding:12px;border:1px solid #ccc;border-radius:10px" id="apiKey" placeholder="Dán AIza... vào đây">
 
     <label for="photo">Chụp hoặc chọn ảnh bài tập:</label>
     <input type="file" id="photo" accept="image/*,.pdf,.xlsx,.xls,.csv">
@@ -221,6 +250,9 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
         rawText = rawText.replace(/```json|```/g, '').trim();
         const lesson = JSON.parse(rawText);
         lesson.updatedAt = Date.now();
+        lesson.subject = lesson.subject || sg.code;
+        const targetGrade=Number(grade);
+        if(targetGrade===1 || targetGrade===4) lesson.profile=targetGrade===1?"be1_lop1":"be2_lop4";
 
         const fbRes = await fetch(DB_LESSON_URL, {
           method: 'PUT',
@@ -293,6 +325,9 @@ QUY TẮC BẮT BUỘC:
         const clean = (first !== -1 && last !== -1) ? raw.slice(first, last + 1) : raw.replace(/```json|```/g, "").trim();
         const lesson = JSON.parse(clean);
         lesson.updatedAt = Date.now();
+        lesson.subject = lesson.subject || getSubjectGuide().code;
+        const targetGrade=Number(lesson.grade || document.getElementById("grade").value);
+        if(targetGrade===1 || targetGrade===4) lesson.profile=targetGrade===1?"be1_lop1":"be2_lop4";
         const fbRes = await fetch(DB_LESSON_URL, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -331,91 +366,118 @@ QUY TẮC BẮT BUỘC:
 
   </script>
 
-  <div id="p-dash-box">
-    <div style="font-size:15px;font-weight:700;margin-bottom:10px;">📊 Báo cáo học tập của con</div>
+  <section id="p-dash-box" hidden>
     <div class="p-dash-tabs">
-      <button class="p-dash-tab" id="pd-tab-be1" onclick="loadParentDash('be1_lop1')">👶 Bé Lớp 1</button>
-      <button class="p-dash-tab active" id="pd-tab-be2" onclick="loadParentDash('be2_lop4')">🎒 Bé Lớp 4</button>
+      <button class="p-dash-tab" id="pd-tab-be1" onclick="loadParentDash('be1_lop1')">Bé lớp 1</button>
+      <button class="p-dash-tab" id="pd-tab-be2" onclick="loadParentDash('be2_lop4')">Bé lớp 4</button>
     </div>
-    <div class="p-dash-stats">
-      <div class="p-stat-card"><div class="p-stat-num" id="pd-total">0</div><div class="p-stat-lbl">Đã làm</div></div>
-      <div class="p-stat-card"><div class="p-stat-num" id="pd-correct" style="color:#4ade80;">0</div><div class="p-stat-lbl">Đúng độc lập</div></div>
-      <div class="p-stat-card"><div class="p-stat-num" id="pd-need" style="color:#fbbf24;">0</div><div class="p-stat-lbl">Cần ôn lại</div></div>
-    </div>
-    <div id="pd-review-wrap" style="font-size:13px;color:#cbd5e1;">Đang tải dữ liệu...</div>
-    <div class="p-offline-tip" id="pd-offline-tip">
-      💡 Hoạt động cùng con hôm nay: Hỏi lại con 1 câu con vừa học xong theo cách con tự giải thích.
-    </div>
-  </div>
-
-
+    <div class="pd-line"><span id="pd-status" aria-live="polite"></span><button id="pd-reload" onclick="loadParentDash(pdCurrent)">Tải lại</button></div>
+    <div id="pd-report"></div>
+    <article>
+      <h3>Quà của gia đình</h3>
+      <p>Đặt phần thưởng cho <b id="pd-child"></b>. Con dùng kim cương để đổi trên TV. Không có thanh toán.</p>
+      <div id="pd-gifts"></div>
+      <form id="pd-new">
+        <label for="pd-name">Tên quà</label>
+        <input id="pd-name" type="text" maxlength="48" placeholder="Ví dụ, cùng bố đọc truyện" required>
+        <label for="pd-price">Kim cương cần để đổi</label>
+        <input id="pd-price" type="number" min="1" max="999" step="1" value="5" required>
+        <button>Thêm quà</button>
+      </form>
+      <p id="pd-msg" role="status"></p>
+    </article>
+    <article>
+      <h3>Điểm chung trước 4.0</h3>
+      <div id="pd-legacy">Đang tải…</div>
+      <p>Giữ riêng vì điểm cũ không ghi tên bé. Lịch sử từng bé vẫn được tính vào số lượt, điểm mới tính từ bản 4.0.</p>
+    </article>
+  </section>
   <script>
-    var PD_FB_URL = "https://khoa-tivi-default-rtdb.asia-southeast1.firebasedatabase.app/hoc_tap/history";
-    var pdCurrent = "be2_lop4";
-
-    function loadParentDash(pid) {
-      pdCurrent = pid || pdCurrent;
-      var t1 = document.getElementById("pd-tab-be1");
-      var t2 = document.getElementById("pd-tab-be2");
-      if (t1) t1.classList.toggle("active", pdCurrent === "be1_lop1");
-      if (t2) t2.classList.toggle("active", pdCurrent === "be2_lop4");
-
-      var wrap = document.getElementById("pd-review-wrap");
-      if (wrap) wrap.innerText = "Đang tải báo cáo...";
-
-      var xhr = new XMLHttpRequest();
-      xhr.open("GET", PD_FB_URL + "/" + pdCurrent + ".json?t=" + Date.now(), true);
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState !== 4) return;
-        if (xhr.status !== 200) {
-          if (wrap) wrap.innerText = "Chưa tải được dữ liệu báo cáo.";
-          return;
-        }
-        var data = {};
-        try { data = JSON.parse(xhr.responseText || "{}") || {}; } catch (e) {}
-        var keys = Object.keys(data);
-        var total = 0, correct = 0, needList = [];
-        var now = Date.now();
-        keys.forEach(function(k) {
-          var r = data[k];
-          if (!r) return;
-          total++;
-          if (r.isCorrect) correct++;
-          if (!r.isCorrect || (r.nextReviewAt && r.nextReviewAt <= now)) {
-            needList.push(r);
-          }
-        });
-        var elT = document.getElementById("pd-total");
-        var elC = document.getElementById("pd-correct");
-        var elN = document.getElementById("pd-need");
-        if (elT) elT.innerText = total;
-        if (elC) elC.innerText = correct;
-        if (elN) elN.innerText = needList.length;
-
-        if (!wrap) return;
-        if (total === 0) {
-          wrap.innerText = "Chưa có dữ liệu bài làm cho bé này.";
-          return;
-        }
-        if (needList.length === 0) {
-          wrap.innerHTML = "<span style='color:#4ade80;'>🎉 Rất tốt! Hiện chưa có câu nào cần ôn gấp.</span>";
-          return;
-        }
-        var html = "<div style='font-weight:600;color:#fbbf24;'>📝 Các câu nên ôn lại:</div><ul class='p-review-list'>";
-        needList.slice(-5).reverse().forEach(function(item) {
-          var reason = (item.reason === "timeout") ? "Quá 5 phút" : "Chưa đúng";
-          var txt = (item.question || item.title || "Bài tập").slice(0, 75);
-          html += "<li>" + txt + " <span style='color:#94a3b8;'>(" + reason + ")</span></li>";
-        });
-        html += "</ul>";
-        wrap.innerHTML = html;
-      };
-      xhr.send();
+    let pdCurrent="be2_lop4", pdSeq=0;
+    const pd=id=>document.getElementById("pd-"+id);
+    const pdWatching=new Set();
+    function showSection(dash){
+      document.getElementById("send-card").hidden=dash;
+      document.getElementById("p-dash-box").hidden=!dash;
+      pd("show").classList.toggle("selected",dash);
+      pd("send").classList.toggle("selected",!dash);
+      if(dash)loadParentDash(pdCurrent);
     }
-
-    window.addEventListener("load", function() {
-      loadParentDash("be2_lop4");
-    });
+    function loadParentDash(pid){
+      const seq=++pdSeq;
+      if(pid!==pdCurrent){pd("new").reset();pd("msg").textContent="";}
+      pdCurrent=pid;
+      const j=Study.open(pid);
+      pd("child").textContent=Study.profiles[pid].toLowerCase();
+      pd("tab-be1").classList.toggle("active",pid==="be1_lop1");
+      pd("tab-be2").classList.toggle("active",pid==="be2_lop4");
+      if(!pdWatching.has(pid)){
+        pdWatching.add(pid);
+        j.subscribe(()=>{if(pid===pdCurrent)drawReport(j);});
+      }
+      drawReport(j);
+      pd("status").textContent="Đang tải báo cáo…";
+      j.refresh().then(()=>{if(seq===pdSeq)drawReport(j);});
+      Study.legacy().then(old=>{
+        if(seq!==pdSeq)return;
+        pd("legacy").textContent=Number.isFinite(old.points)?old.points+" điểm • Bậc "+old.level+"/10":"Chưa có điểm chung.";
+      }).catch(()=>{if(seq===pdSeq)pd("legacy").textContent="Không tải được điểm cũ. Dữ liệu vẫn được giữ nguyên.";});
+    }
+    function drawReport(j){
+      const s=j.model(), esc=Study.esc, today=Study.day(), week=Array.from({length:7},(_,i)=>today-6+i);
+      if(s.pid!==pdCurrent)return;
+      const stat=(n,label)=>'<div class="p-stat-card"><div class="p-stat-num">'+n+'</div><div class="p-stat-lbl">'+label+'</div></div>';
+      const days=week.map(d=>s.rows.filter(r=>Study.day(r.createdAt)===d));
+      const max=Math.max(1,...days.map(x=>x.length)), counts={};
+      s.rows.forEach(r=>{
+        const c=counts[r.subject]||(counts[r.subject]={total:0,n:0});
+        c.total++;if(r.independent)c.n++;
+      });
+      const lines=Object.keys(counts).sort((a,b)=>counts[a].n/counts[a].total-counts[b].n/counts[b].total);
+      const suggested=lines.find(k=>k!=="other"&&counts[k].total>counts[k].n);
+      const outcome=r=>r.reason==="timeout"?"Hết giờ":!r.isCorrect?"Chưa đúng":r.wrongCount?"Đúng lần hai":r.hinted?"Có gợi ý":"Đúng lần đầu";
+      const list=(rows,empty)=>rows.length?'<ol>'+rows.slice(0,8).map(r=>'<li>'+esc(r.question||r.title||"Bài tập")+
+        '<small>'+ (r.createdAt?Study.label(Study.day(r.createdAt))+" · ":"")+outcome(r)+(r.legacy?" · Cũ":"")+(r.reviewed?" · Đã ôn":"")+'</small></li>').join("")+'</ol>':"<p>"+empty+"</p>";
+      const bars=days.map((rows,i)=>{
+        const right=rows.filter(r=>r.independent).length;
+        return '<div class="pd-day"><b>'+rows.length+'</b><div style="height:'+Math.round(75*rows.length/max)+'px"><i style="height:'+Math.round(100*right/(rows.length||1))+'%"></i></div><small>'+Study.label(week[i])+'</small></div>';
+      }).join("");
+      pd("status").textContent=j.status();
+      pd("report").innerHTML=`
+        <div class="pd-hero"><div class="pd-line"><div><small>ĐIỂM HỌC TẬP 4.0</small><div class="pd-big">${s.points} đ</div></div><strong>Bậc ${s.level}/10</strong></div>
+        <div class="pd-line"><span>🔥 ${s.streak} ngày</span><span>💎 ${s.gems}</span><span>⚡ ${s.bossWins} Boss</span></div></div>
+        <article><h3>Kết quả của con</h3>
+          <div class="p-dash-stats">${stat(s.rows.length,"Đã làm")}${stat(s.first,"Đúng độc lập")}${stat(s.due.length,"Cần ôn")}</div>
+          <p>${s.right} đúng tổng cộng · ${s.rows.filter(r=>r.reason==="timeout").length} hết giờ · ${s.reviews} lượt ôn 4.0</p>
+          <p>Đúng độc lập là đúng ngay lần đầu, không dùng gợi ý. Bấm “Con đã hiểu” chỉ ghi nhận lượt ôn.</p>
+          <h3>7 ngày gần nhất</h3><div class="pd-chart">${bars}</div>
+          <p><span style="color:#67edcf">● Đúng độc lập</span>　<span style="color:#a9c6ff">● Các lượt khác</span></p>
+          <p>Hôm nay · ${s.today.count} câu từ bản 4.0 · ${s.today.earned} 💎 · Boss ${s.today.boss}/5</p>
+          <p>${Study.pets[s.pet]||"Chưa chọn thú cưng"} · ${s.fed} lần cho ăn · Còn ${s.food} 🍎</p>
+        </article>
+        <article><h3>Đúng độc lập theo môn</h3>
+          ${lines.map(k=>'<div class="pd-line"><span>'+Study.names[k]+'</span><b>'+counts[k].n+' / '+counts[k].total+'</b></div>').join("")||"<p>Chưa có kết quả.</p>"}
+          <div class="p-offline-tip">${suggested?"Gợi ý hôm nay • Cùng con làm lại một câu "+Study.names[suggested]+", rồi để con giải thích từng bước.":"Hãy để con tự kể lại điều vừa học bằng lời của mình."}</div>
+          <h3>Câu cần ôn</h3>${list(s.due,"Chưa có câu đến hạn.")}
+          <details><summary>8 lượt gần nhất</summary>${list(s.rows,"Chưa có lượt làm bài.")}</details>
+        </article>`;
+      pd("gifts").innerHTML=s.pending.map(r=>'<div class="pd-line"><b>'+esc(r.title)+'</b><button data-given="'+r.id+'">Đã trao</button></div>').join("")+
+        s.rewards.map(r=>'<div class="pd-line"><span>'+esc(r.title)+' · '+r.price+' 💎</span><button data-retire="'+r.id+'">Ngừng đổi</button></div>').join("");
+    }
+    pd("new").onsubmit=e=>{
+      e.preventDefault();
+      const title=pd("name").value.trim(), price=Number(pd("price").value);
+      if(!title||!Number.isInteger(price)||price<1||price>999)return;
+      Study.open(pdCurrent).append("reward",{title,price});
+      pd("new").reset();pd("msg").textContent="Trên TV, mở Đảo Mây rồi chọn Đồng bộ để tải quà.";
+    };
+    pd("gifts").onclick=e=>{
+      const b=e.target.closest("button");if(!b)return;
+      const kind=b.dataset.given?"given":"retire";
+      if(confirm(kind==="given"?"Đã trao món quà này cho con?":"Ngừng cho đổi món này? Quà con đã đổi vẫn được giữ.")){
+        Study.open(pdCurrent).append(kind,{target:b.dataset.given||b.dataset.retire});
+      }
+    };
   </script>
 
 </body>
