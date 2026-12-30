@@ -683,11 +683,18 @@ window.onerror = function(msg, url, line) {
           speakWithLang("Quá 5 phút rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
           setTimeout(function() {
             var q = (currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
-            var btns = document.querySelectorAll(".quiz-opt, .opt-btn");
-            if (q && btns.length > 0 && typeof q.answer === "number" && btns[q.answer]) {
-              btns[q.answer].style.background = "#16a34a";
-              btns[q.answer].style.borderColor = "#4ade80";
-              btns[q.answer].style.color = "#fff";
+            var btns = document.querySelectorAll(".quiz-opt, .opt-btn, .quiz-option, .quiz-btn, .options button, #quiz-options button, [data-idx]");
+            var ansIdx = (q && typeof q.answer === "number") ? q.answer : (q && typeof q.correct === "number" ? q.correct : (q && typeof q.answerIndex === "number" ? q.answerIndex : -1));
+            if (q && btns.length > 0 && ansIdx >= 0 && btns[ansIdx]) {
+              btns[ansIdx].style.background = "#16a34a";
+              btns[ansIdx].style.borderColor = "#4ade80";
+              btns[ansIdx].style.color = "#fff";
+              btns[ansIdx].style.boxShadow = "0 0 18px rgba(74,222,128,0.85)";
+            }
+            if (q && ansIdx >= 0 && q.options && q.options[ansIdx]) {
+              var txtAns = "✅ Hết giờ! Đáp án đúng là: " + q.options[ansIdx];
+              if (msgEl) msgEl.innerText = txtAns;
+              speakWithLang("Đáp án đúng là " + q.options[ansIdx], "vi");
             }
             if (msgEl) msgEl.innerText = "✅ Đáp án đúng là ô màu xanh nhé!";
           }, 5000);
@@ -706,11 +713,18 @@ window.onerror = function(msg, url, line) {
           if (typeof speakWithLang === "function") speakWithLang("Hết giờ rồi! Con xem đáp án đúng sau 5 giây nhé.", "vi");
           setTimeout(function() {
             var q = (currentLesson && currentLesson.quiz) ? currentLesson.quiz : null;
-            var btns = document.querySelectorAll(".quiz-opt, .opt-btn");
-            if (q && btns.length > 0 && typeof q.answer === "number" && btns[q.answer]) {
-              btns[q.answer].style.background = "#16a34a";
-              btns[q.answer].style.borderColor = "#4ade80";
-              btns[q.answer].style.color = "#fff";
+            var btns = document.querySelectorAll(".quiz-opt, .opt-btn, .quiz-option, .quiz-btn, .options button, #quiz-options button, [data-idx]");
+            var ansIdx = (q && typeof q.answer === "number") ? q.answer : (q && typeof q.correct === "number" ? q.correct : (q && typeof q.answerIndex === "number" ? q.answerIndex : -1));
+            if (q && btns.length > 0 && ansIdx >= 0 && btns[ansIdx]) {
+              btns[ansIdx].style.background = "#16a34a";
+              btns[ansIdx].style.borderColor = "#4ade80";
+              btns[ansIdx].style.color = "#fff";
+              btns[ansIdx].style.boxShadow = "0 0 18px rgba(74,222,128,0.85)";
+            }
+            if (q && ansIdx >= 0 && q.options && q.options[ansIdx]) {
+              var txtAns = "✅ Hết giờ! Đáp án đúng là: " + q.options[ansIdx];
+              if (msgEl) msgEl.innerText = txtAns;
+              speakWithLang("Đáp án đúng là " + q.options[ansIdx], "vi");
             }
             if (msgEl) msgEl.innerText = "✅ Đáp án đúng là ô màu xanh nhé!";
           }, 5000);
@@ -829,6 +843,10 @@ window.onerror = function(msg, url, line) {
       playNext();
     }
 
+    function hasViDiacritics(s) {
+      return /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(s || "");
+    }
+
     function speakLessonStep(st) {
       if (!st) return;
       var isEn = (currentLesson && (currentLesson.subject === "en" || /[A-Za-z]{3,}/.test(st.visual || "")));
@@ -836,22 +854,33 @@ window.onerror = function(msg, url, line) {
       var visualText = st.visual || "";
 
       if (isEn && visualText && /[A-Za-z]{2,}/.test(visualText)) {
-        // Tach dung tung dong, xoa nghia tieng Viet trong ngoac (...), sau dau : hoac =
-        var enParts = visualText.split(/\r?\n/).map(function(line) {
-          var cleanLine = line
-            .replace(/\([^)]*\)/g, " ")
-            .replace(/\[[^\]]*\]/g, " ")
-            .split(":")[0]
-            .split("=")[0]
-            .replace(/_+/g, " blank ")
-            .replace(/[{}|]+/g, " ")
-            .trim();
-          return cleanLine;
-        }).filter(function(p) {
-          return /[A-Za-z]{2,}/.test(p);
+        var enParts = [];
+        visualText.split(/\r?\n/).forEach(function(line) {
+          line = line.trim();
+          if (!line) return;
+          // Truong hop co dau : hoac = -> kiem tra tung ve, chi lay ve TIENG ANH (khong co dau tieng Viet)
+          if (line.indexOf(":") !== -1 || line.indexOf("=") !== -1) {
+            var segs = line.split(/[:=]/).map(function(x) {
+              return x.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ").replace(/_+/g, " blank ").trim();
+            }).filter(function(x) { return /[A-Za-z]{2,}/.test(x); });
+            var enOnly = segs.filter(function(x) { return !hasViDiacritics(x); });
+            if (enOnly.length > 0) enParts.push(enOnly.join(". "));
+            return;
+          }
+          // Truong hop khong co : / = -> kiem tra xem ngoac don co phai tieng Anh khong
+          var parenMatches = line.match(/\(([^)]+)\)/g) || [];
+          var noParen = line.replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ").replace(/_+/g, " blank ").trim();
+          if (!hasViDiacritics(noParen) && /[A-Za-z]{2,}/.test(noParen)) {
+            enParts.push(noParen);
+          } else {
+            parenMatches.forEach(function(pm) {
+              var inner = pm.slice(1, -1).trim();
+              if (!hasViDiacritics(inner) && /[A-Za-z]{2,}/.test(inner)) enParts.push(inner);
+            });
+          }
         });
-        var cleanEn = enParts.join(". ");
 
+        var cleanEn = enParts.join(". ").trim();
         if (cleanEn) {
           speakWithLang(speechText, "vi", function() {
             setTimeout(function() {
