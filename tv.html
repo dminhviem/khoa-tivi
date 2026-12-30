@@ -369,7 +369,7 @@
         currentAudio = null;
       }
       const shortText = text.slice(0, 190);
-      const langCode = (currentLesson && currentLesson.subject === "en") ? "en" : "vi";
+      const langCode = "vi";
       const url = "https://translate.googleapis.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + langCode + "&q=" + encodeURIComponent(shortText);
       currentAudio = new Audio(url);
       currentAudio.playbackRate = 0.85;
@@ -514,9 +514,42 @@
     }
     // Hỗ trợ bấm phím số 0 trên remote TV để làm mới nhanh
     document.addEventListener("keydown", function(e) {
-      // Phím đỏ (403) hoặc phím 0 để xóa cache
-      if (e.keyCode === 403 || e.key === "0") {
+      const k = e.key;
+      const c = e.keyCode;
+      if (!currentLesson) return;
+      const steps = currentLesson.steps || [];
+      const isQuiz = currentIndex >= steps.length && currentLesson.quiz;
+
+      // Phím đỏ (403) hoặc phím 0 để xóa cache & làm mới
+      if (c === 403 || k === "0") {
         forceReloadTV();
+        return;
+      }
+
+      if (isQuiz) {
+        const opts = currentLesson.quiz.options || [];
+        if (k === "ArrowLeft" || c === 37) {
+          quizFocusIndex = (quizFocusIndex - 1 + opts.length) % opts.length;
+          render();
+        } else if (k === "ArrowRight" || c === 39) {
+          quizFocusIndex = (quizFocusIndex + 1) % opts.length;
+          render();
+        } else if (k === "Enter" || c === 13) {
+          checkQuizAnswer();
+        } else if (k === "ArrowUp" || c === 38) {
+          if (typeof pollLesson === "function") pollLesson();
+        }
+      } else {
+        if (k === "ArrowLeft" || c === 37) {
+          if (currentIndex > 0) { currentIndex--; render(); }
+        } else if (k === "ArrowRight" || c === 39) {
+          if (currentIndex < steps.length) { currentIndex++; render(); }
+        } else if (k === "Enter" || c === 13) {
+          const st = steps[currentIndex];
+          if (st && st.speech) speak(st.speech);
+        } else if (k === "ArrowUp" || c === 38) {
+          if (typeof pollLesson === "function") pollLesson();
+        }
       }
     });
 
