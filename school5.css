@@ -1,0 +1,100 @@
+/* Large touch targets, one visual selection ring and a fallback for older TV panels. */
+#school{position:fixed;inset:0;z-index:1600;background:radial-gradient(ellipse at 90% 5%,#d3eefc,transparent 55%),#f3f8fb;color:#142f50;overflow:auto}
+#school,.guided5{font-family:"Segoe UI",Arial,sans-serif}
+.deck5{width:91%;max-width:1680px;min-height:100vh;padding:4vh 0 2vh;margin:auto;display:flex;flex-direction:column;justify-content:center;gap:3vh}
+#school header,#school footer,.tools5,#school header>b,.picks5{display:flex;align-items:center;gap:1vw}
+#school header>b{margin-right:auto;font-size:2.15vw;color:#11385d;letter-spacing:-.04em}
+#school header small{font-size:.55em;letter-spacing:.05em;background:#deecfa;color:#205789;border-radius:30px;padding:.32em .65em}
+#school em{display:grid;place-content:center;border-radius:32%;width:1.55em;height:1.55em;font-size:1.18em;background:#2859c8;color:white;font-style:normal}
+#school button,#stage button[data-do],#again5,.home5{font:inherit;font-size:1.42vw;cursor:pointer;color:#173657;background:white;border:2px solid transparent;border-radius:1.4vw;padding:.72em 1em;font-weight:700}
+#school header button{border-radius:5vw;max-width:23vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#school .mine{background:#17375a;color:white}
+#school h1{font-size:3.2vw;margin:0;line-height:1.22;letter-spacing:-.04em}
+.hero5{position:relative;display:flex;align-items:center;justify-content:space-between;background:linear-gradient(103deg,#c7f3ec 4%,#b7eaff 100%);border-radius:2.3vw;overflow:hidden;min-height:32vh}
+.hero5>div{width:62%;padding:2.7vh 0 2.7vh 3vw;z-index:1}
+.hero5 h1,.hero5 p{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero5 small{color:#18575e;display:block;letter-spacing:.08em;font-size:1.15vw;font-weight:750;margin-bottom:.55em}
+.hero5 p{font-size:1.65vw;margin:.3em 0 .92em}
+.hero5 svg{position:absolute;bottom:-1px;right:0;width:39%}
+#school .go5,#stage .go5,#again5{background:#2454bb;color:white;border-radius:7vw;padding:.72em 1.42em}
+#school main{display:grid;grid-template-columns:repeat(4,1fr);gap:2vh 1.3vw}
+#school main.catalog5,#school main.wins5{grid-template-columns:repeat(3,1fr);gap:3vh 1.7vw}
+#school main.catalog5 button{min-height:23vh}
+#school .tile5,.wins5>div{background:white;text-align:left;padding:1.3vw;display:flex;align-items:center;gap:1vw;min-height:14.2vh;box-shadow:0 .4vh 1.1vh #1c4c710f;border-radius:1.6vw}
+#school .tile5 i{width:3.7vw;height:3.7vw;flex-shrink:0;background:#e1eaff;color:#2057bf;padding:.7vw;border-radius:1.1vw}
+#school .tile5:nth-child(3n+2) i{background:#d4f6eb;color:#007d6d}
+#school .tile5:nth-child(3n) i{background:#ffebcf;color:#ae5613}
+#school .tile5:nth-child(4n) i{background:#f0e4ff;color:#7942be}
+.tile5 small{display:block;font-size:1.13vw;font-weight:500;margin-top:.36em;color:#4e6781}
+#school footer{font-size:1.22vw;justify-content:space-between;color:#496481;font-weight:600}
+.wins5>div{font-size:1.7vw;flex-direction:column}.wins5 b{font-size:4vw;color:#2454bb}
+#school .sel5,#stage button.sel5,#again5{outline:.3vw solid #ffba23;outline-offset:.26vw;box-shadow:0 0 0 .25vw #152e4c}
+#school .tile5.sel5{background:#193f7c;color:white}#school .sel5 small{color:#e9f8ff}
+#tv-top-bar:not(.open5){visibility:hidden}
+#tv-top-bar.open5{z-index:952}#tv-top-bar{max-width:99vw}
+.home5{position:fixed;top:1.6vh;left:3vw;background:#233f62;color:white;padding:.32em .9em;font-size:1.25vw;z-index:11}
+#sync-v4{text-align:right;position:absolute;top:2.4vh;right:3vw}
+#pause5{z-index:2000;position:fixed;top:2vh;left:50%;transform:translateX(-50%);border-radius:16px;padding:1.2em;background:#ffedb5;color:#463211;font-size:1.6vw;font-weight:700}
+body.guided5,body.testing5{background:linear-gradient(130deg,#0c2946,#123a55);padding:8vh 3.6vw 2vh;gap:1.5vh}
+.guided5 .mountain-box{display:none}
+.guided5 #stage{background:none!important;display:flex!important;flex-direction:column;padding:0!important;margin:0;border:0;gap:3vh}
+.board5{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:2vw;align-items:stretch;text-align:left}
+.scene5,.coach5{border-radius:2.2vw;min-height:54vh;display:flex;flex-direction:column;justify-content:center;gap:2vh;padding:2.3vw;min-width:0;overflow-wrap:anywhere}
+.scene5{background:linear-gradient(135deg,#effcfa,#c9f0f3);color:#123451;text-align:center;align-items:center}
+.scene5>svg{max-width:90%;height:29vh}.scene5 strong{font-size:2.9vw;line-height:1.24}
+.coach5{background:#183e5b;border:1px solid #41637f}
+.coach5>small{color:#70f6df;font-size:1.7vw;font-weight:bold}
+.say5{font-size:1.98vw;line-height:1.45}.coach5 h2{font-size:2.25vw;margin:.05em 0;line-height:1.25}
+.tip5{font-size:1.61vw;line-height:1.4;color:#ffdf82}.tip5:empty{display:none}
+.say5 .reading5,.coach5 h2.reading5{color:#ffe296;text-decoration:underline;text-underline-offset:.2em}
+.picks5{flex-wrap:wrap}
+#stage .picks5 button{padding:.52em .84em;min-width:5vw;background:#f1f9ff;font-size:2vw}
+#stage .tools5 button:not(.go5){background:#2d5069;color:white}
+.tools5{gap:1.6vw;justify-content:center;flex-wrap:wrap}
+.tools5 button{min-height:7vh}
+.symbol5{font-size:10vw;line-height:1.2}
+.fruit5{display:flex;flex-wrap:wrap;justify-content:center;width:96%;gap:1vh 0}
+.piece5{display:flex;align-items:center;justify-content:center;width:20%;font-size:4.25vw;animation:pop5 .4s both;animation-delay:calc(.21s * var(--i))}
+.piece5.reading5{background:#ffdb73;border-radius:50%;outline:4px solid #edac1e}
+.piece5 i{width:.95vw;height:7vw;border-radius:1vw;background:currentColor;transform:rotate(10deg);box-shadow:inset -3px 0 #0002}
+.piece5 svg{width:94%}.bars5{width:100%;font-weight:bold;font-size:2vw}
+.bars5 div{display:flex;margin:2vh 0}.bars5 i,.bars5 b{border-radius:.6vw;background:#3477c7;color:white;font-style:normal;padding:.5em 0}
+.bars5 div+div i{background:#098276}.bars5 b{background:#fda931;color:#532c08}
+.bars5.phase1 b{animation:separate5 1.3s ease both}.bars5.phase2 b{animation:separate5 1s ease reverse both}
+.wedge5{animation:pop5 .42s both;animation-delay:calc(.10s * var(--i));transform-origin:center}
+.outline5{stroke-dasharray:1;animation:line5 3s ease both}
+.float5{animation:float5 4s ease-in-out infinite}
+@keyframes pop5{0%{transform:translateY(-12px) scale(.7);opacity:0}70%{transform:translateY(3px)}100%{transform:none;opacity:1}}
+@keyframes line5{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes float5{50%{transform:translateY(6px)}}
+@keyframes separate5{to{transform:translate(10%,-115%);opacity:.25}}
+@media(prefers-reduced-motion:reduce){.piece5,.wedge5,.outline5,.bars5 b,.float5{animation:none!important}.phase1 b{opacity:.15}}
+.testing5 #stage{padding:2.6vh 8vw 2.6vh 2vw!important;margin:0!important;gap:1.6vh}
+.testing5 #stage .step-title{display:none}
+.testing5 #stage .timer-display,.testing5 #stage .timer-btn{font-size:1.4vw!important;margin:0!important}
+.testing5 #stage .visual{font-size:2.5vw!important;margin:.3em 0!important}
+.testing5 .options{margin:1vh 0!important;gap:1.4vw!important}
+.testing5 #stage .opt-btn{font-size:2.1vw!important;padding:.65em 1.1em!important}
+.testing5 #quizFeedback{font-size:1.7vw!important;margin:1vh 0!important}
+.testing5 .mountain-box{top:22vh;right:4vw;width:6vw}.testing5 .mountain-track{height:27vh}
+#lessonTitle{min-width:0;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#stepCounter{flex:none;font-size:1.5vw}.footer>div{font-size:1.25vw}
+.context5{font-size:1.6vw;color:#a9f9ec;white-space:pre-line}
+#again5{font-size:1.4vw}
+.testing5 #stage .timer-bar{margin:0!important}
+.testing5 #stage .timer-btn{padding:.5em 1em!important}
+.testing5 #stage .visual{padding:0!important;margin:0!important;min-height:0!important;line-height:1.24!important}
+.testing5 #stage .options{gap:1vw!important;margin:0!important}
+.testing5 #stage .opt-btn{padding:.42em 1em!important}
+.testing5 #stage #quizFeedback:empty{display:none!important}
+.testing5 #stage #quizFeedback{line-height:1.3!important;max-width:100%;overflow-wrap:anywhere}
+.testing5 #stage [hidden]{display:none!important}
+.testing5 #stage{padding-top:1vh!important;padding-bottom:1vh!important}
+.testing5 .timer-display{color:#c3d8f8!important}
+.testing5 #again5{margin:.25em}
+.guided5 #stage .scene5 svg{max-height:26vh}
+.bits5{display:flex;gap:.55em;justify-content:center;flex-wrap:wrap;font-size:1.7vw}
+.bits5 b{padding:.4em .65em;border-radius:.6em;background:#fff}
+body.guided5 .stage .scene5>svg{width:95%}
+#stage .tip5{max-height:none}
+#stage .timer-bar{flex-wrap:wrap}

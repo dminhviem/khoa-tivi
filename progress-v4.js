@@ -33,7 +33,10 @@ const Study = (() => {
     const options=Array.from(q.options,clean);
     const correctIndex=[q.correctIndex,q.answerIndex,q.correct,q.answer].find(n=>Number.isInteger(n)&&n>=0&&n<options.length);
     if(correctIndex===undefined||options.includes("")||new Set(options).size!==options.length)return null;
-    return {question:clean(q.question),options,correctIndex,explanation:clean(q.explanation||q.explain||q.solution)};
+    const context=clean(q.context);
+    const reasons=Array.isArray(q.reasons)?q.reasons.map(clean):[];
+    return {question:clean(q.question),options,correctIndex,...(context?{context}:{}),
+      ...(reasons.length===options.length?{reasons}:{}),explanation:clean(q.explanation||q.explain||q.solution)};
   }
   function canonical(value){
     if(Array.isArray(value))return value.map(canonical);
@@ -54,11 +57,12 @@ const Study = (() => {
       if(!item || !Array.isArray(item.steps) || (!item.steps.length && !item.quiz) ||
         item.steps.some(step=>!step||typeof step!=="object") || (item.quiz && !quizCopy(item.quiz)))return null;
       if((+item.grade===1&&pid!=="be1_lop1")||(+item.grade===4&&pid!=="be2_lop4"))return null;
+      delete item.course;delete item.archiveId;
       return {...item,profile:pid,subject:subject(item.subject)};
     }catch(_){return null;}
   }
   function cardKey(title,code,q){
-    return JSON.stringify([clean(title),subject(code),q.question,q.options,q.correctIndex]);
+    return JSON.stringify([clean(title),subject(code),q.question,q.options,q.correctIndex,q.context||""]);
   }
   // Older records may omit the subject. Require the same profile, title,
   // question and any known subject. Refuse conflicting sources.
@@ -92,7 +96,7 @@ const Study = (() => {
     const s={pid,points:0,level:0,food:0,fed:0,gems:0,pet:null,owned:{},wear:{},rewards:[],claims:[],
       rows:[],byDay:{},streak:0,best:0,bossWins:0,legacy:0,reviews:0};
     const questions=new Map(), archive=new Map();
-    s.readLessons=[];s.nickname=""; s.reviewCorrect=0; s.reviewAttempts=0;
+    s.goal=15;s.seconds={};s.checks=[];s.readLessons=[];s.nickname=""; s.reviewCorrect=0; s.reviewAttempts=0;
     function bucket(d){
       return s.byDay[d] || (s.byDay[d]={count:0,right:0,boss:0,tries:0,earned:0});
     }
@@ -129,6 +133,16 @@ const Study = (() => {
     for(const id of sorted){
       const r=events[id], d=day(r.createdAt);
       switch(r.kind){
+        case "minutes":
+          if(Number.isInteger(r.goal)&&r.goal>=1&&r.goal<=120)s.goal=r.goal;
+          break;
+        case "activity":
+          if(Number.isInteger(r.seconds)&&r.seconds>0&&r.seconds<=300)
+            s.seconds[d]=(s.seconds[d]||0)+r.seconds;
+          break;
+        case "checkpoint":
+          if(typeof r.correct==="boolean")s.checks.push({subject:subject(r.subject),title:clean(r.title),correct:r.correct,help:!!r.help});
+          break;
         case "nickname": s.nickname=cleanName(r.nickname);break;
         case "lesson":{
           if(typeof r.content!=="string" || archive.has(r.content))break;
@@ -147,6 +161,7 @@ const Study = (() => {
           q.reviewed=true;
           q.lastReview=r.correct;
           q.reviewTime=r.createdAt;
+          q.missed=(q.missed||0)+(r.correct?0:1);
           s.reviews++;s.reviewAttempts++;
           if(r.correct)s.reviewCorrect++;
           break;
@@ -211,9 +226,21 @@ const Study = (() => {
     }
     s.cards=Array.from(cards.values());
     s.due=s.cards.filter(x=>(!x.reviewed && !x.isCorrect) || (x.due && x.due<=now))
-      .sort((a,b)=>reviewPriority(a)-reviewPriority(b)||a.due-b.due||a.createdAt-b.createdAt);
+      .sort((a,b)=>reviewPriority(a)-reviewPriority(b)||(b.missed||0)-(a.missed||0)||a.due-b.due||a.createdAt-b.createdAt);
+    s.focusSeconds=s.seconds[today]||0;
     s.pending=s.claims.filter(x=>!x.done);
     return s;
+  }
+
+  // Use the latest evidence for each topic. Original attempts and awards stay intact.
+  function guidance(s,code){
+    const recent=s.rows.filter(r=>!code||r.subject===code).slice(0,6);
+    const steps=s.checks.filter(x=>!code||x.subject===code).slice(-4);
+    const need=recent.filter(r=>r.lastReview===false || (r.lastReview!==true&&!r.independent)).length;
+    const slow=recent.filter(r=>r.elapsedSec>=120).length>=2;
+    const assist=need>=2||steps.filter(x=>!x.correct||x.help).length>=2;
+    const up=recent.length>=3 && recent.slice(0,3).every(r=>r.independent&&r.lastReview!==false);
+    return {level:assist?0:up?2:1,slow:slow||assist,assist,need};
   }
 
   // Only append new IDs in v4. Original score and history paths are read-only.
@@ -238,6 +265,7 @@ const Study = (() => {
     const key="cogiaotv_v4_"+pid;
     const data=readLocal(key,{});
     const cache={old:data.old||{},events:data.events||{}};
+    let remoteIds=new Set();
     // Each deferred operation has its own local key. Two open tabs cannot
     // replace one another's unsent queue when acknowledging a write.
     const prefix=key+"_out_",pending={};
@@ -284,7 +312,7 @@ const Study = (() => {
               throw err;
             }
           }finally{clearTimeout(timer);}
-          cache.events[id]=r;
+          cache.events[id]=r;remoteIds.add(id);
           persist(key,cache);
           delete pending[id];
           try{localStorage.removeItem(prefix+id);}catch(e){}
@@ -313,7 +341,7 @@ const Study = (() => {
       const result=(p)=>read(p).catch(()=>null);
       loading=Promise.all([result("history/"+pid),result("v4/"+pid)]).then(([old,events])=>{
         if(old)cache.old=old;
-        if(events){Object.assign(cache.events,events);loaded=true;}
+        if(events){remoteIds=new Set(Object.keys(events));Object.assign(cache.events,events);loaded=true;}
         offline=!old||!events;
         persist(key,cache);
         if(Object.keys(pending).length)flush();
@@ -338,11 +366,44 @@ const Study = (() => {
       else if(Object.keys(pending).length)flush();
       return settled();
     }
-    const store={model,refresh,append,flush,status,settled,archiveLesson,subscribe:cb=>listeners.add(cb)};
+    function snapshot(){
+      return JSON.parse(JSON.stringify({pid,old:cache.old,events:{...cache.events,...pending}}));
+    }
+    // Restore missing entries only. Never replace a live journal event.
+    function missing(copy){
+      if(!copy||copy.pid!==pid||!copy.events||!copy.old||Array.isArray(copy.events)||
+          typeof copy.old!=="object"||typeof copy.events!=="object")throw Error("Sai định dạng hoặc sai hồ sơ.");
+      if(!loaded||offline||busy||Object.keys(pending).length)throw Error("Cần đồng bộ xong trước khi khôi phục.");
+      const rows=[];
+      for(const [id,r] of Object.entries(copy.events)){
+        if(!/^e[0-9a-z_]+$/.test(id)||!r||r.profile!==pid||typeof r.kind!=="string"||
+            !Number.isFinite(r.createdAt)||r.createdAt<0||r.createdAt>Date.now()+DAY)
+          throw Error("Có dữ liệu không thuộc hồ sơ này.");
+        if(own(cache.events,id)){
+          if(JSON.stringify(canonical(r))!==JSON.stringify(canonical(cache.events[id])))throw Error("Hai bản khác nhau cùng mã. Giữ nguyên dữ liệu đang có.");
+        }
+        if(!remoteIds.has(id))rows.push([id,r]);
+      }
+      project(pid,cache.old,{...cache.events,...copy.events});
+      return rows;
+    }
+    async function restore(copy){
+      const rows=missing(copy);
+      for(const [id,r] of rows){
+        const res=await fetch(root+"/v4/"+pid+"/"+id+".json",{
+          method:"PUT",headers:{"Content-Type":"application/json","If-Match":"null_etag"},body:JSON.stringify(r)
+        });
+        if(!res.ok)throw Error("Dừng khôi phục. Tải lại báo cáo để đối chiếu. HTTP "+res.status);
+        cache.events[id]=r;remoteIds.add(id);
+        persist(key,cache);emit();
+      }
+      return rows.length;
+    }
+    const store={model,snapshot,missing,restore,refresh,append,flush,status,settled,archiveLesson,subscribe:cb=>listeners.add(cb)};
     stores.set(pid,store);
     window.addEventListener("online",()=>{refresh();flush();});
     if(Object.keys(pending).length)flush();
     return store;
   }
-  return {open,project,cleanName,display,quizCopy,cardKey,plan,recover,profiles,names,goods,pets,esc,day,label,DAY,subject,legacy:()=>read("score")};
+  return {open,project,guidance,cleanName,display,quizCopy,cardKey,plan,recover,profiles,names,goods,pets,esc,day,label,DAY,subject,legacy:()=>read("score")};
 })();

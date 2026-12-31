@@ -149,19 +149,19 @@ const Club = (() => {
       content='<section class="card4 pad"><h2>Đổi '+esc(confirming.name)+'?</h2><p class="result">Dùng '+confirming.price+' trong '+s.gems+' kim cương.</p><div class="grid">'+button("cancel","Quay lại")+button("yes","Đồng ý","primary")+"</div></section>";
       target="cancel";
     } else content=({home,pet,shop,boss})[page](s);
-    box.innerHTML=`<div class="bar"><div><h1>Đảo Mây <span class="stat">4.2</span></h1><div class="sub">${esc(Study.display(s))} · ${s.points} điểm</div></div>
+    box.innerHTML=`<div class="bar"><div><h1>Đảo Mây <span class="stat">5.0</span></h1><div class="sub">${esc(Study.display(s))} · ${s.points} điểm</div></div>
       <div class="metrics">🍎 ${s.food}　💎 ${s.gems}　⚡ ${s.bossWins} Boss</div>${button("exit","Đóng")}</div>
       <div class="rail">${Object.keys(pages).map(k=>button("go-"+k,pages[k],page===k?"current":"")).join("")}</div>${content}
       <div class="hint"><span class="note" role="status">${esc(notice||"◀ ▶ ▲ ▼ Chọn  ·  OK Mở  ·  Back Quay lại")}</span><span id="club-status">${esc(journal().status())}</span></div>`;
     const items=Array.from(box.querySelectorAll("button"));
     focus(items.find(b=>b.dataset.act===target)||box.querySelector(".primary")||box.querySelector(".current"));
   }
-  function open(){
-    page="home";notice="";round=null;confirming=null;
+  function open(start="home"){
+    page=start;notice="";round=null;confirming=null;
     const session=showModal(box);
     const j=journal();
     const seq=++token;
-    render("go-home");
+    render("go-"+page);
     // Keep the focused DOM node during a refresh unless visible data changed.
     const snapshot=()=>{const s=j.model();return JSON.stringify([s.today,s.points,s.gems,s.food,s.fed,s.pet,s.wear,s.owned,s.rewards,s.claims,s.streak,s.bossWins,s.due.length]);};
     const before=snapshot();

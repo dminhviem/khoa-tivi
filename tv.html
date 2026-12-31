@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 4.2</title>
-  <script src="progress-v4.js?v=4.2"></script>
+  <title>Cô Giáo TV 5.0</title>
+  <script src="progress-v4.js?v=5.0"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -568,7 +568,7 @@
       transform: scale(1.03);
     }
 
-    /* Cô Giáo TV 4.2 */
+    /* Cô Giáo TV 5.0 */
     body{padding:70px 3vw 22px;background:radial-gradient(ellipse at 30% 15%,#204866,#101e36 68%)}
     #tv-top-bar{width:max-content;max-width:98vw;gap:5px;padding:5px 8px}
     .tv-nav-btn{padding:6px .75vw;font-size:clamp(12px,1.2vw,18px)}
@@ -661,8 +661,12 @@ window.onerror = function(msg, url, line) {
   d.innerText = "LOI JS (dong " + line + "): " + msg;
 };
 </script>
+  <link rel="stylesheet" href="school5.css?v=5.0">
 </head>
 <body>
+  <div id="school" role="dialog" aria-label="Góc học của con" style="display:none"></div>
+  <button class="home5" onclick="School.home()">⌂ Trang chủ　·　▼ Menu</button>
+  <div id="pause5" role="status" hidden>Đủ thời gian học hôm nay. Con nghỉ mắt một chút nhé!</div>
 
   <div id="tv-top-bar">
     <button class="tv-nav-btn" id="nav-be1" onclick="setChildProfile('be1_lop1'); syncNavActive();">👶 Bé Lớp 1</button>
@@ -670,7 +674,7 @@ window.onerror = function(msg, url, line) {
     <button class="tv-nav-btn" id="nav-syl" onclick="openSyllabus()">📚 Học chủ đề</button>
     <button class="tv-nav-btn" id="nav-rv" onclick="openSmartReview()">🧠 Ôn tập</button>
     <button class="tv-nav-btn" id="nav-wb" onclick="openWorldMap()">🗺️ Bản đồ</button>
-    <button class="tv-nav-btn" id="nav-club" onclick="Club.open()">🌤 Đảo Mây 4.2</button>
+    <button class="tv-nav-btn" id="nav-club" onclick="Club.open()">🌤 Đảo Mây 5.0</button>
     <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><button class="tv-nav-btn" id="nav-reload" onclick="location.reload(true)">🔄 Làm mới</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
   </div>
 
@@ -728,6 +732,7 @@ window.onerror = function(msg, url, line) {
     function showProgress(){
       const j=journal(), state=j.model();
       displayProfile(state);
+      School.refresh();
       scoreData = {level:state.level, points:state.points};
       updateMountainUI();
       document.getElementById("sync-v4").textContent = j.status();
@@ -791,13 +796,20 @@ window.onerror = function(msg, url, line) {
       document.getElementById('stepCounter').textContent = isQuiz ? `🎮 Thử thách` : `Bước ${currentIndex + 1} / ${steps.length}`;
 
       const stage = document.getElementById('stage');
+      window.scrollTo(0,0);
+      School.setup(isQuiz);
+      document.querySelector(".footer>div").textContent=isQuiz?
+        "◀ ▶ Chọn  ·  OK Xác nhận  ·  ▼ Đáp án / Menu  ·  ↶ Trang chủ":
+        steps[currentIndex]?.guided?"◀ ▲ ▼ ▶ Di chuyển  ·  OK Chọn  ·  ↶ Trang chủ":"◀ ▶ Đổi bước  ·  OK Nghe lại  ·  ▼ Menu  ·  ↶ Trang chủ";
 
+      if(!isQuiz && !getOpenModal() && !navMode)updateNavFocus();
       if (!isQuiz) {
         const s = steps[currentIndex];
         if(!currentLesson.quiz && currentIndex===steps.length-1 && currentLesson.archiveId &&
            !journal().model().readLessons.includes(currentLesson.archiveId)){
           journal().append("readLesson",{target:currentLesson.archiveId});
         }
+        if(s.guided)return School.lesson(s);
         stage.innerHTML = `
           <div class="step-title">${Study.esc(s.heading || s.title || "")}</div>
           ${formatVisual(s.visual)}
@@ -824,29 +836,35 @@ window.onerror = function(msg, url, line) {
           ${s.svg ? `<div class="svg-box">${lessonDrawing(s.svg)}</div>` : ""}
           <div class="speech">"${Study.esc(s.speech)}"</div>
         `;
-        if (!getOpenModal()) speakLessonStep(s);
+        if(!getOpenModal())speakLessonStep(s);
       } else {
         const q = currentLesson.quiz;
         const optsHtml = q.options.map((opt, idx) =>
           `<button class="opt-btn ${idx === quizFocusIndex ? 'focused' : ''}" id="opt-${idx}">${Study.esc(opt)}</button>`
         ).join('');
         stage.innerHTML = `
-          <div class="timer-display" id="quiz-timer-display">Dưới 2 phút: +20đ | Từ 2 phút: +10đ | Đủ 5 phút: hết giờ</div>
+          <div class="timer-display" id="quiz-timer-display">Tính giờ • Dưới 2 phút +20đ, sau đó +10đ, hết giờ sau 5 phút　|　Tự học +10đ</div>
           <div class="timer-bar">
-            <button class="timer-btn" onclick="startQuizTimer()">⏱ Bắt đầu tính giờ</button>
+            <button class="timer-btn" onclick="startQuizTimer()">⏱ Tính giờ</button>
+            <button class="timer-btn" onclick="startQuizTimer(true)">🌱 Không tính giờ</button>
             
           </div>
           <div class="step-title">🎮 Kiểm tra nhanh nhé!</div>
+          ${q.context?'<div class="context5">'+Study.esc(q.context)+'</div>':""}
+          ${q.picture?.kind==="banana"&&currentLesson.course?'<div style="font-size:3vw">'+("🍌".repeat(Math.min(10,q.picture.a)))+' + '+("🍌".repeat(Math.min(10,q.picture.b)))+'</div>':""}
+          ${currentLesson.course&&["pie","shape"].includes(q.picture?.kind)?'<div style="height:15vh;display:flex;justify-content:center">'+Courses.illustration(q.picture)+'</div>':""}
           <div class="visual" style="font-size:44px;">${Study.esc(q.question)}</div>
           <div class="options">${optsHtml}</div>
           <div class="speech" id="quizFeedback"></div>
+          <button id="again5" hidden>OK • Luyện thêm</button>
         `;
+        if(!quizTimerLocked && Study.guidance(journal().model(),currentLesson.subject).slow)quizTimerFocus=1;
         if (quizTimerLocked) updateTimerUI();
         showQuizFeedback();
         applyQuizFocus();
         if (!getOpenModal()) {
           if (quizAnswered) stopVoice();
-          else speak(q.question);
+          else speak([q.context,q.question].filter(Boolean).join(" "));
         }
       }
     }
@@ -855,7 +873,7 @@ window.onerror = function(msg, url, line) {
     function applyQuizFocus() {
       document.querySelectorAll(".zone-focused").forEach(el => el.classList.remove("zone-focused"));
       const timerBtns = document.querySelectorAll(".timer-btn");
-      const inQuiz = !navMode && !getOpenModal();
+      const inQuiz = !navMode && !getOpenModal() && !quizAnswered;
       if (inQuiz && quizZone === 0 && timerBtns.length) {
         timerBtns[quizTimerFocus % timerBtns.length].classList.add("zone-focused");
       }
@@ -881,12 +899,21 @@ window.onerror = function(msg, url, line) {
       const fb = document.getElementById("quizFeedback");
       if (!fb) return;
       fb.textContent = quizFeedbackText;
+      const again=document.getElementById("again5");
+      again.hidden=!quizAnswered||quizRevealTimer!==null;
+      if(!again.hidden){
+        quizZone=1;
+        const q=currentLesson.quiz;
+        if(q.explanation)fb.textContent+=" "+q.explanation;
+        again.textContent="OK • "+(currentLesson.course||(!currentLesson.isExtra&&currentLesson.steps.some(st=>st.practice))?"Bài tương tự":"Luyện thêm");
+      }
       if (quizAnswered && quizRevealTimer === null) {
         const btn = document.getElementById("opt-" + correctOption(currentLesson.quiz));
         if (btn) btn.classList.add("correct");
       }
     }
 
+    var nextAllowedAt=0;
     function checkQuizAnswer() {
       if (!quizTimerLocked || quizAnswered) return;
       // Đọc lại thời gian ngay lúc bấm OK, kể cả khi trình duyệt trễ một nhịp.
@@ -899,14 +926,16 @@ window.onerror = function(msg, url, line) {
       if (quizFocusIndex === correctOption(q)) {
         quizAnswered = true;
         stopQuizTimer();
-        const pts = quizPoints(window.quizElapsedSec);
+        const pts = calmQuiz?10:quizPoints(window.quizElapsedSec);
         logQuizResultToFirebase(true, "correct", pts);
-        if (scoreData.level >= 10) {
+        if (scoreData.level === 10 && journal().model().rows.filter(r=>!r.legacy&&r.isCorrect).length===10) {
           quizFeedbackText = `🎉 CHÚC MỪNG! Con đã lên tới ĐỈNH NÚI! (+${pts} điểm)`;
           speak("Chúc mừng con đã leo lên tới đỉnh núi rồi! Giỏi quá!");
         } else {
           quizFeedbackText = `🎉 Chính xác! ${q.praise || ""} (+1 bậc leo núi, +${pts} điểm)`;
-          speak("Tuyệt vời! Con trả lời chính xác rồi!");
+          const praise=quizWrongCount?"Con đã tự sửa được rồi!":quizHinted?"Con đã biết dùng gợi ý để giải bài!":
+            currentLesson.course?"Con đã tự làm đúng ngay lần đầu!":"Tuyệt vời! Con trả lời chính xác rồi!";
+          speak(praise+(q.explanation?" "+q.explanation:""));
         }
       } else {
         btn.classList.add("wrong-picked");
@@ -918,10 +947,12 @@ window.onerror = function(msg, url, line) {
           logQuizResultToFirebase(false, "wrong");
           updateTimerUI();
           quizFeedbackText = "❌ Hết lượt rồi! Cùng cô xem đáp án màu xanh nhé!";
-          speak("Hết lượt rồi! Cùng cô xem đáp án nhé!");
+          speak("Hết lượt rồi! Cùng cô xem đáp án nhé!"+(q.explanation?" "+q.explanation:""));
         } else {
           quizFeedbackText = "❌ Con thử lại nhé! Con còn một lượt nữa.";
-          speak("Con thử lại nhé! Con còn một lượt nữa.");
+          const why=q.reasons?.[quizFocusIndex];
+          if(why)quizFeedbackText+=" "+why;
+          speak("Con thử lại nhé! Con còn một lượt nữa."+(why?" "+why:""));
         }
       }
       showQuizFeedback();
@@ -968,7 +999,7 @@ window.onerror = function(msg, url, line) {
           quizZone = 1;
           applyQuizFocus();
         } else if (c === 37) {
-          if (quizZone === 0 && timerBtns.length > 0) {
+          if (quizZone === 0 && timerBtns.length > 0 && !quizTimerLocked) {
             quizTimerFocus = 0;
             applyQuizFocus();
           } else if (quizZone === 1) {
@@ -982,7 +1013,7 @@ window.onerror = function(msg, url, line) {
             }
           }
         } else if (c === 39) {
-          if (quizZone === 0 && timerBtns.length > 1) {
+          if (quizZone === 0 && timerBtns.length > 1 && !quizTimerLocked) {
             quizTimerFocus = 1;
             applyQuizFocus();
           } else if (quizZone === 1) {
@@ -991,7 +1022,7 @@ window.onerror = function(msg, url, line) {
           }
         } else if (c === 13) {
           if (quizZone === 0 && timerBtns.length > 0) {
-            startQuizTimer();
+            startQuizTimer(quizTimerFocus===1);
             quizZone = 0;
             applyQuizFocus();
           } else {
@@ -1035,7 +1066,9 @@ window.onerror = function(msg, url, line) {
       quizTimerInterval = null;
     }
 
+    let calmQuiz=false;
     function resetQuiz() {
+      calmQuiz=false;
       stopQuizTimer();
       clearTimeout(quizRevealTimer);
       quizRevealTimer = null;
@@ -1052,20 +1085,28 @@ window.onerror = function(msg, url, line) {
       quizFocusIndex = 0;
     }
 
-    function startQuizTimer() {
+    function startQuizTimer(calm=false) {
       if (quizTimerLocked || quizAnswered) return;
+      calmQuiz=calm;
+      quizTimerFocus=calm?1:0;
       quizTimerLocked = true;
       quizOwner = currentChildProfile;
       quizStartedAt = performance.now();
       window.quizElapsedSec = 0;
       updateTimerUI();
+      if(calmQuiz){speak("Con cứ từ từ suy nghĩ nhé.");return;}
       quizTimerInterval = setInterval(updateQuizTime, 1000);
       speakWithLang("Bắt đầu tính giờ! Con chọn đáp án nhé.", "vi");
     }
 
     function updateTimerUI() {
-      const btn = document.querySelector(".timer-btn");
+      const labelEl=document.getElementById("quiz-timer-display");
+      if(labelEl)labelEl.hidden=true;
+      const choices=document.querySelectorAll(".timer-btn");
+      choices.forEach((b,i)=>b.hidden=i!==quizTimerFocus);
+      const btn = choices[quizTimerFocus];
       if (!btn) return;
+      if(calmQuiz){btn.textContent="🌱 Không giới hạn thời gian • 10 điểm khi đúng";return;}
       const seconds = window.quizElapsedSec;
       const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
       const ss = String(seconds % 60).padStart(2, "0");
@@ -1077,6 +1118,7 @@ window.onerror = function(msg, url, line) {
     function updateQuizTime() {
       if (!quizTimerLocked || quizAnswered) return;
       const elapsed = Math.floor((performance.now() - quizStartedAt) / 1000);
+      if(calmQuiz){window.quizElapsedSec=elapsed;return;}
       window.quizElapsedSec = Math.min(elapsed, QUIZ_LIMIT_SEC);
       updateTimerUI();
       if (elapsed < QUIZ_LIMIT_SEC) return;
@@ -1122,11 +1164,14 @@ window.onerror = function(msg, url, line) {
               if (!Array.isArray(data.steps) || (!data.steps.length && !data.quiz)) return;
               if (data.updatedAt !== lastUpdatedAt) {
                 lastUpdatedAt = data.updatedAt;
+                delete data.course;
+                delete data.archiveId;
                 currentLesson = data;
                 currentIndex = 0;
                 resetQuiz();
                 resetHintLadder();
-                if (typeof render === "function") render();
+                if(School.received(data))return;
+                render();
               }
             } catch (err) {}
           }
@@ -1162,13 +1207,14 @@ window.onerror = function(msg, url, line) {
 
     function releaseAudio(a) {
       if (!a) return;
-      a.oncanplay = a.onended = a.onerror = a.ontimeupdate = null;
+      a.onplaying = a.oncanplay = a.onended = a.onerror = a.ontimeupdate = null;
       a.pause();
       a.removeAttribute("src");
       a.load();
     }
 
     function stopVoice(message) {
+      School.clearSpoken();
       const job = activeVoice;
       if (!job) return;
       activeVoice = null;
@@ -1196,19 +1242,23 @@ window.onerror = function(msg, url, line) {
       return parts;
     }
 
-    function speakWithLang(text, lang, englishAfter) {
+    function speakWithLang(text, lang, englishAfter, lines) {
       stopVoice();
       if (document.hidden) return;
       const queue = voiceChunks(text).map(q => ({q, tl:lang==="en" ? "en" : "vi"}));
       for (const q of voiceChunks(englishAfter)) queue.push({q,tl:"en"});
+      if(lines)lines.forEach((line,i)=>{
+        const pieces=voiceChunks(line.q);
+        pieces.forEach((q,k)=>queue.push({q,tl:line.tl,cue:i,gap:k===pieces.length-1?line.gap:0}));
+      });
       if (!queue.length) return;
       const job = activeVoice = {timer:null, audio:null, wake:null, lastEnd:-Infinity};
       const status = document.getElementById("voiceStatus");
 
       function playNext() {
         if (activeVoice !== job) return;
-        const {q,tl} = queue.shift();
-        status.textContent = "🔊 " + tl.toUpperCase() + ": " + q.slice(0,22) + "…";
+        const {q,tl,cue,gap} = queue.shift();
+        status.textContent = tl==="en" && currentLesson?.steps?.[currentIndex]?.listening ? "🔊 Nghe và chọn hình" : "🔊 " + tl.toUpperCase() + ": " + q.slice(0,22) + "…";
         const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(q);
         const a = job.audio = new Audio(url);
         const current = () => activeVoice === job && job.audio === a;
@@ -1222,6 +1272,8 @@ window.onerror = function(msg, url, line) {
         function playVoice() {
           if (!current()) return;
           releaseAudio(job.wake);
+          if(cue!==undefined)a.onplaying=()=>{if(current())School.highlight(cue);};
+          try{a.playbackRate=School.rate();}catch(_){}
           job.wake = null;
           // Chỉ dừng khi thực sự kẹt, không tự đoán thời lượng từ số ký tự.
           let position = 0;
@@ -1238,7 +1290,7 @@ window.onerror = function(msg, url, line) {
             releaseAudio(a);
             if (!queue.length) return stopVoice("🔊 Đã đọc xong");
             job.lastEnd = performance.now();
-            job.timer = setTimeout(playNext,queue[0].tl === tl ? 0 : 400);
+            job.timer = setTimeout(playNext,gap||(queue[0].tl === tl ? 0 : 400));
           };
           later(failed,15000);
           try {
@@ -1337,6 +1389,7 @@ window.onerror = function(msg, url, line) {
     function setChildProfile(pid) {
       if (!Object.keys(Study.profiles).includes(pid)) return;
       if (pid !== currentChildProfile) {
+        School.switchChild();
         resetQuiz();
         resetHintLadder();
         closeAllModals();
@@ -1359,10 +1412,13 @@ window.onerror = function(msg, url, line) {
     function logQuizResultToFirebase(isCorrect, reason, points=0) {
       if (!quizOwner || quizOwner!==currentChildProfile || !currentLesson) return;
       const q=currentLesson.quiz;
+      nextAllowedAt=performance.now()+900;
+      School.finish();
       Study.open(quizOwner).append("answer", {
         title: String(currentLesson.title||"Bài tập"),
         subject: Study.subject(currentLesson.subject),
         question: String(q.question||""),quiz:Study.quizCopy(q),
+        topic:currentLesson.topic||currentLesson.title||"",calm:calmQuiz,
         isCorrect, reason, points, wrongCount:quizWrongCount, hinted:quizHinted,
         elapsedSec:window.quizElapsedSec||0, nextReviewAt:Date.now()+Study.DAY
       });
@@ -1404,6 +1460,9 @@ window.onerror = function(msg, url, line) {
     }
 
     function nextHintTier() {
+      if(currentLesson?.steps?.[currentIndex]?.guided && !getOpenModal()){
+        navMode=false;updateNavFocus();return School.remote(72);
+      }
       if (currentLesson && !quizAnswered && currentIndex >= (currentLesson.steps || []).length) quizHinted = true;
       var key = (typeof currentLesson !== "undefined" && currentLesson ? (currentLesson.updatedAt || currentLesson.title) : "") + "_" + (typeof currentIndex !== "undefined" ? currentIndex : 0);
       if (key !== lastHintLessonKey) {
@@ -1492,8 +1551,14 @@ window.onerror = function(msg, url, line) {
         initModalFocus();speak(body.textContent);return;
       }
       const q=it.quiz, esc=Study.esc;
+      const context=q?.context || (it.title==="Toán Lớp 4 • Tìm hai số khi biết tổng và hiệu"&&it.question==="Số lớn trong bài toán trên là số nào?"?"Tổng hai số là 20, hiệu là 4.":"");
       const reason=it.lastReview===false?"Ôn lại câu sai":it.reviewed||it.isCorrect?"Đến lịch ôn":it.reason==="timeout"?"Hết giờ":"Cần luyện thêm";
       body.innerHTML='<div class="rv-tag">'+Study.names[it.subject]+'  ·  '+reason+'</div><div class="rv-question">'+esc(it.question||it.title||"Bài cũ")+'</div>';
+      if(context){
+        const prompt=document.createElement("div");
+        prompt.className="context5";prompt.textContent=context;
+        body.querySelector(".rv-question").before(prompt);
+      }
       if(!q){
         body.innerHTML+='<p class="rv-note">Bài cũ thiếu lựa chọn hoặc đáp án. Nhờ bố mẹ gửi lại đúng bài để ôn trắc nghiệm.</p>';
         const old=reviewButton("Đã ôn cùng bố mẹ",()=>{
@@ -1520,7 +1585,7 @@ window.onerror = function(msg, url, line) {
       }
       session.element.scrollTop=0;
       initModalFocus();
-      speak(it.question||it.title);
+      speak([context,it.question||it.title].filter(Boolean).join(" "));
     }
     function answerReview(session,it,choice){
       if(session!==modalSession||session.profile!==currentChildProfile||session.answered||rvList[rvIdx]!==it)return;
@@ -1534,7 +1599,7 @@ window.onerror = function(msg, url, line) {
         else if(i===choice){btn.classList.add("rv-wrong");btn.firstChild.textContent="× "+letter(i);}
       });
       const result=correct?"Tuyệt vời! Con trả lời chính xác rồi!":"Cùng cô xem lại nhé! Đáp án là "+letter(q.correctIndex)+". "+q.options[q.correctIndex]+".";
-      const explanation=q.explanation||"";
+      const explanation=[!correct&&q.reasons?.[choice],q.explanation].filter(Boolean).join(" ");
       const note=rv("body").querySelector(".rv-note");
       note.textContent=result+" "+explanation+" • Hẹn ôn sau "+next.days+" ngày.";
       note.classList.add("rv-result");
@@ -1811,6 +1876,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function updateNavFocus() {
+      document.getElementById("tv-top-bar").classList.toggle("open5",navMode&&!modalSession);
       if (document.querySelector("#stage .timer-btn")) applyQuizFocus();
       navIds.forEach(function(id, i) {
         var el = document.getElementById(id);
@@ -1819,11 +1885,12 @@ window.onerror = function(msg, url, line) {
     }
 
     window.addEventListener("load", function() {
+      School.home();
       loadProgress();
       pollLesson();
       setInterval(pollLesson, 2000);
       const other=Study.open(currentChildProfile==="be1_lop1"?"be2_lop4":"be1_lop1");
-      other.refresh().then(()=>displayProfile(other.model()));
+      other.refresh().then(()=>{displayProfile(other.model());School.refresh();});
       syncNavActive();
       updateNavFocus();
     });
@@ -1841,6 +1908,7 @@ window.onerror = function(msg, url, line) {
       var focused = modal.querySelector(".modal-focused");
       if (focused) focused.classList.remove("modal-focused");
       modalSession = null;
+      School.leaving(modal);
       updateNavFocus();
     }
 
@@ -1872,6 +1940,7 @@ window.onerror = function(msg, url, line) {
     }
 
     function handleModalKey(modal, c) {
+      if(modal.id==="school")return School.keyHome(c);
       if (modal.id === "club") return Club.key(c);
       if (c === 27 || c === 10009 || c === 8) {
         if (modal.id === "syl-modal") return closeSyllabus();
@@ -1918,13 +1987,15 @@ window.onerror = function(msg, url, line) {
       var menuKey = c === 403 || c === 77;
       var hintKey = c === 406 || c === 72;
       if (!modal && !navMode) {
-        if (c === 8 || c === 27 || c === 10009) return;
+        if (!currentLesson && (c===8||c===27||c===10009)){School.home();return;}
         if (!currentLesson && !menuKey && !hintKey && c !== 40) return;
       }
       e.preventDefault();
       e.stopPropagation();
       if (e.repeat && (c < 37 || c > 40)) return;
+      School.touch();
       if (modal) return handleModalKey(modal, c);
+      if(School.remote(c))return;
       if (menuKey) {
         navMode = !navMode;
         return updateNavFocus();
@@ -1950,6 +2021,8 @@ window.onerror = function(msg, url, line) {
     }, true);
   </script>
 
-  <script src="club-v4.js?v=4.2"></script>
+  <script src="club-v4.js?v=5.0"></script>
+  <script src="courses.js?v=5.0"></script>
+  <script src="school5.js?v=5.0"></script>
 </body>
 </html>
