@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 4.1 • Phụ huynh</title>
+  <title>Cô Giáo TV 4.2 • Phụ huynh</title>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #f4f7fb; margin: 0; padding: 16px; color: #222; }
     .card { background: #fff; border-radius: 16px; padding: 20px; box-shadow: 0 4px 12px rgba(0,0,0,0.08); max-width: 500px; margin: auto; }
@@ -76,7 +76,7 @@
     #p-dash-box .p-stat-lbl{color:#b8cbe2}
     @media(max-width:360px){body{padding:9px}#p-dash-box article{padding:12px}#p-tools button{font-size:14px}}
   </style>
-  <script src="progress-v4.js"></script>
+  <script src="progress-v4.js?v=4.2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js">
     async function extractExcelText(file) {
       const buf = await file.arrayBuffer();
@@ -93,7 +93,7 @@
   </script>
 </head>
 <body>
-  <div class="pd-brand"><b>Đảo Mây</b> • Cô Giáo TV 4.1</div>
+  <div class="pd-brand"><b>Đảo Mây</b> • Cô Giáo TV 4.2</div>
   <nav id="p-tools"><button id="pd-send" class="selected" onclick="showSection(false)">Gửi bài</button><button id="pd-show" onclick="showSection(true)">Báo cáo &amp; Quà</button></nav>
   <div class="card" id="send-card">
     <h2>📸 Chụp Bài Tập Gửi TV</h2>
@@ -107,13 +107,21 @@
       <option value="5">Lớp 5</option>
     </select>
 
+    <div id="recipient-box" hidden>
+      <label for="recipient">Lưu bài cho bé nào?</label>
+      <select id="recipient"><option value="">Chọn hồ sơ</option><option value="be1_lop1">Bé lớp 1</option><option value="be2_lop4">Bé lớp 4</option></select>
+    </div>
     <label for="subject">Chọn môn học:</label>
     <select id="subject">
       <option value="toan" selected>Toán</option>
       <option value="tv">Tiếng Việt</option>
       <option value="en">Tiếng Anh</option>
+      <option value="khoahoc">Khoa học</option>
     </select>
 
+    <label for="topic">Chủ đề (tùy chọn)</label>
+    <input id="topic" type="text" maxlength="60" placeholder="Ví dụ, phân số hoặc số đếm">
+    <small>Bài gửi thành công được lưu ở Học chủ đề của bé. Để trống để dùng chủ đề trong bài hoặc tên bài.</small>
     <label for="questionPick">Câu số mấy trên trang? (để trống = AI tự chọn):</label>
     <input type="text" id="questionPick" placeholder="Ví dụ: Câu 3, Bài 5, hoặc để trống...">
 
@@ -181,6 +189,51 @@
       el.className = type;
     }
 
+    const gradeSelect=document.getElementById("grade"), recipient=document.getElementById("recipient");
+    gradeSelect.onchange=()=>{
+      document.getElementById("recipient-box").hidden=["1","4"].includes(gradeSelect.value);
+    };
+    gradeSelect.onchange();
+    let sending=false;
+    function destination(grade){
+      if(+grade===1)return "be1_lop1";
+      if(+grade===4)return "be2_lop4";
+      if(!recipient.value)throw Error("Chọn lớp và hồ sơ nhận bài trước khi gửi.");
+      return recipient.value;
+    }
+    async function publishLesson(input,grade,pid,code,topic){
+      if(sending)throw Error("Đang gửi bài. Vui lòng đợi.");
+      if(!input || (input.profile && input.profile!==pid))throw Error("Hồ sơ trong bài không khớp lớp đã chọn.");
+      const title=String(input.title||"Bài tập").trim()||"Bài tập";
+      const lesson={title,grade:Number(grade),profile:pid,subject:Study.subject(input.subject||code),
+        topic:String(topic||input.topic||title).trim().slice(0,60),steps:input.steps||[],updatedAt:Date.now()};
+      if(!Array.isArray(lesson.steps)||lesson.steps.some(x=>!x||typeof x!=="object")||(!lesson.steps.length&&!input.quiz))
+        throw Error("Bài thiếu nội dung giảng hoặc câu hỏi.");
+      lesson.steps=lesson.steps.map(step=>{
+        const {heading,title,visual,speech,diagram,svg}=step;
+        return {heading,title,visual,speech,diagram,svg};
+      });
+      if(input.quiz){
+        const q=Study.quizCopy(input.quiz);
+        if(!q)throw Error("Kiểm tra câu hỏi, các lựa chọn khác nhau và vị trí đáp án đúng tính từ 0.");
+        lesson.quiz={...q,praise:String(input.quiz.praise||"")};
+      }
+      sending=true;
+      const j=Study.open(pid);
+      try{
+        setStatus("Đang gửi lên TV…","loading");
+        if(j.status()==="Đang tải tiến độ…")await j.refresh();
+        const res=await fetch(DB_LESSON_URL,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(lesson)});
+        if(!res.ok)throw Error("Không gửi được lên TV. Kiểm tra kết nối và quyền ghi.");
+        setStatus("Đã gửi lên TV. Đang lưu vào kho…","loading");
+        try{
+          const state=await j.archiveLesson(lesson);
+          if(state==="Đã đồng bộ")setStatus("✓ Đã gửi và lưu vào Học chủ đề • "+Study.display(j.model())+" • "+Study.names[lesson.subject],"ok");
+          else setStatus("Đã gửi lên TV. Kho bài • "+state,"err");
+        }catch(e){setStatus("Đã gửi lên TV nhưng chưa xác nhận lưu kho. "+e.message,"err");}
+      }finally{sending=false;}
+    }
+
     async function processAndSend() {
       const apiKey = apiKeyInput.value.trim();
       const grade = document.getElementById('grade').value;
@@ -188,6 +241,9 @@
       const sg = getSubjectGuide();
       const pickNote = (questionPick ? `CHỈ tập trung giải ĐÚNG "${questionPick}" trong ảnh.` : `Nếu ảnh có nhiều câu, chọn 1 câu tiêu biểu nhất để giảng.`) + ` Môn: ${sg.name}. ${sg.rule}`;
 
+      const topic=document.getElementById("topic").value.trim();
+      let pid;
+      try{pid=destination(grade);}catch(e){return setStatus(e.message,"err");}
       if (!apiKey) return setStatus("Chưa nhập Gemini API Key!", "err");
       if (!imageBase64) return setStatus("Chưa chụp hoặc chọn ảnh bài tập!", "err");
 
@@ -201,6 +257,7 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
 {
   "title": "Tên bài ngắn gọn (dưới 8 từ)",
   "grade": ${grade},
+  "topic": "Tên chủ đề ngắn, ví dụ Phân số",
   "steps": [
     {
       "heading": "Bước 1: Đọc kỹ đề bài",
@@ -221,8 +278,8 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
   ],
   "quiz": {
     "question": "1 câu hỏi trắc nghiệm ngắn gồm ĐÚNG 4 đáp án kiểm tra bé hiểu bài chưa",
-    "options": ["Đáp án A", "Đáp án B", "Đáp án C"],
-    "correctIndex": 0,
+    "options": ["Đáp án A", "Đáp án B", "Đáp án C", "Đáp án D"],
+    "correctIndex": 0, "explanation": "Giải thích ngắn vì sao đáp án này đúng, không chỉ nhắc lại đáp án",
     "praise": "Lời khen khi bé chọn đúng"
   }
 }`;
@@ -249,19 +306,8 @@ Bắt buộc trả về ĐÚNG định dạng JSON sau (không kèm markdown):
         let rawText = data.candidates[0].content.parts[0].text;
         rawText = rawText.replace(/```json|```/g, '').trim();
         const lesson = JSON.parse(rawText);
-        lesson.updatedAt = Date.now();
-        lesson.subject = lesson.subject || sg.code;
-        const targetGrade=Number(grade);
-        if(targetGrade===1 || targetGrade===4) lesson.profile=targetGrade===1?"be1_lop1":"be2_lop4";
-
-        const fbRes = await fetch(DB_LESSON_URL, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(lesson)
-        });
-        if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase (kiểm tra Rules)");
-
-        setStatus("✅ Đã gửi bài giảng lên TV Samsung!", "ok");
+        clearInterval(timer);
+        await publishLesson(lesson,grade,pid,sg.code,topic);
       } catch (err) {
         console.error(err);
         setStatus("❌ Lỗi: " + err.message, "err");
@@ -288,13 +334,14 @@ QUY TẮC BẮT BUỘC:
 {
   "title": "Tên bài ngắn gọn (dưới 8 từ)",
   "grade": ${grade},
+  "topic": "Tên chủ đề ngắn, ví dụ Phân số",
   "subject": "${getSubjectGuide().code}",
   "steps": [
     { "heading": "Bước 1: Đọc kỹ đề bài", "visual": "A. ...\nB. ...\nC. ...", "speech": "Lời cô giảng tự nhiên (dưới 35 từ)" },
     { "heading": "Bước 2: Ôn nhanh lý thuyết & Gợi ý cách làm", "visual": "Công thức / hướng dẫn", "diagram": { "type": "convert hoặc bar hoặc cards theo quy tắc trên" }, "speech": "Lời cô ôn lý thuyết và gợi mở (dưới 35 từ)" },
     { "heading": "Bước 3: Chốt kết quả", "visual": "Phép tính và đáp số", "speech": "Lời cô chốt lại và khen bé (dưới 35 từ)" }
   ],
-  "quiz": { "question": "1 câu hỏi trắc nghiệm ngắn gồm ĐÚNG 4 đáp án", "options": ["A", "B", "C", "D"], "correctIndex": 0, "praise": "Lời khen khi đúng" }
+  "quiz": { "question": "1 câu hỏi trắc nghiệm ngắn gồm ĐÚNG 4 đáp án", "options": ["A", "B", "C", "D"], "correctIndex": 0, "explanation": "Giải thích ngắn vì sao đáp án này đúng, không chỉ nhắc lại đáp án", "praise": "Lời khen khi đúng" }
 }`;
       try {
         await navigator.clipboard.writeText(tpl);
@@ -324,25 +371,18 @@ QUY TẮC BẮT BUỘC:
         const last = raw.lastIndexOf("}");
         const clean = (first !== -1 && last !== -1) ? raw.slice(first, last + 1) : raw.replace(/```json|```/g, "").trim();
         const lesson = JSON.parse(clean);
-        lesson.updatedAt = Date.now();
-        lesson.subject = lesson.subject || getSubjectGuide().code;
-        const targetGrade=Number(lesson.grade || document.getElementById("grade").value);
-        if(targetGrade===1 || targetGrade===4) lesson.profile=targetGrade===1?"be1_lop1":"be2_lop4";
-        const fbRes = await fetch(DB_LESSON_URL, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(lesson)
-        });
-        if (!fbRes.ok) throw new Error("Lỗi ghi lên Firebase");
-        setStatus("✅ Đã đẩy JSON bài giảng lên TV Samsung!", "ok");
+        const grade=Number(lesson.grade||gradeSelect.value);
+        if(![1,2,3,4,5].includes(grade))throw Error("Lớp không hợp lệ.");
+        await publishLesson(lesson,grade,destination(grade),getSubjectGuide().code,document.getElementById("topic").value.trim());
       } catch (err) {
-        setStatus("❌ JSON lỗi: " + err.message, "err");
+        setStatus("❌ " + err.message, "err");
       }
     }
 
   
     function getSubjectGuide() {
       const s = document.getElementById("subject") ? document.getElementById("subject").value : "toan";
+      if(s==="khoahoc")return {code:"khoahoc",name:"KHOA HỌC",rule:"Dùng ví dụ gần gũi, giải thích hiện tượng bằng từ đơn giản."};
       if (s === "tv") {
         return {
           code: "tv",
@@ -372,6 +412,14 @@ QUY TẮC BẮT BUỘC:
       <button class="p-dash-tab" id="pd-tab-be2" onclick="loadParentDash('be2_lop4')">Bé lớp 4</button>
     </div>
     <div class="pd-line"><span id="pd-status" aria-live="polite"></span><button id="pd-reload" onclick="loadParentDash(pdCurrent)">Tải lại</button></div>
+    <article id="pd-identity">
+      <form id="pd-rename">
+        <label for="pd-nick" style="color:white;margin:0">Tên gọi của bé</label>
+        <div class="pd-line"><input type="text" id="pd-nick" maxlength="22" autocomplete="off" placeholder="Tên hoặc biệt danh"><button>Lưu tên</button></div>
+        <small>Tên được đồng bộ lên TV. Dùng biệt danh, tránh nhập họ tên đầy đủ. Để trống rồi lưu để bỏ tên hiển thị.</small>
+        <small id="pd-note" role="status"></small>
+      </form>
+    </article>
     <div id="pd-report"></div>
     <article>
       <h3>Quà của gia đình</h3>
@@ -396,6 +444,31 @@ QUY TẮC BẮT BUỘC:
     let pdCurrent="be2_lop4", pdSeq=0;
     const pd=id=>document.getElementById("pd-"+id);
     const pdWatching=new Set();
+    let editingName=false;
+    pd("nick").oninput=()=>{editingName=true;};
+    function updateNames(s){
+      const one=s.pid==="be1_lop1", name=Study.display(s);
+      pd(one?"tab-be1":"tab-be2").textContent=name;
+      gradeSelect.options[one?0:3].textContent=name;
+      recipient.options[one?1:2].textContent=name;
+      if(pdCurrent!==s.pid)return;
+      pd("child").textContent=name;
+      if(!editingName)pd("nick").value=s.nickname;
+    }
+    for(const pid of Object.keys(Study.profiles)){
+      const j=Study.open(pid);
+      updateNames(j.model());
+      j.refresh().then(()=>updateNames(j.model()));
+    }
+    pd("rename").onsubmit=async e=>{
+      e.preventDefault();
+      const j=Study.open(pdCurrent), name=Study.cleanName(pd("nick").value);
+      editingName=false;
+      if(j.model().nickname!==name)j.append("nickname",{nickname:name});
+      updateNames(j.model());
+      const state=await j.settled();
+      if(j===Study.open(pdCurrent))pd("note").textContent=state==="Đã đồng bộ"?"Đã lưu. Bấm Làm mới trên TV để xem tên.":state;
+    };
     function showSection(dash){
       document.getElementById("send-card").hidden=dash;
       document.getElementById("p-dash-box").hidden=!dash;
@@ -405,10 +478,10 @@ QUY TẮC BẮT BUỘC:
     }
     function loadParentDash(pid){
       const seq=++pdSeq;
-      if(pid!==pdCurrent){pd("new").reset();pd("msg").textContent="";}
+      if(pid!==pdCurrent){editingName=false;pd("note").textContent="";pd("new").reset();pd("msg").textContent="";}
       pdCurrent=pid;
       const j=Study.open(pid);
-      pd("child").textContent=Study.profiles[pid].toLowerCase();
+
       pd("tab-be1").classList.toggle("active",pid==="be1_lop1");
       pd("tab-be2").classList.toggle("active",pid==="be2_lop4");
       if(!pdWatching.has(pid)){
@@ -426,6 +499,7 @@ QUY TẮC BẮT BUỘC:
     function drawReport(j){
       const s=j.model(), esc=Study.esc, today=Study.day(), week=Array.from({length:7},(_,i)=>today-6+i);
       if(s.pid!==pdCurrent)return;
+      updateNames(s);
       const stat=(n,label)=>'<div class="p-stat-card"><div class="p-stat-num">'+n+'</div><div class="p-stat-lbl">'+label+'</div></div>';
       const days=week.map(d=>s.rows.filter(r=>Study.day(r.createdAt)===d));
       const max=Math.max(1,...days.map(x=>x.length)), counts={};
@@ -444,12 +518,12 @@ QUY TẮC BẮT BUỘC:
       }).join("");
       pd("status").textContent=j.status();
       pd("report").innerHTML=`
-        <div class="pd-hero"><div class="pd-line"><div><small>ĐIỂM HỌC TẬP 4.0</small><div class="pd-big">${s.points} đ</div></div><strong>Bậc ${s.level}/10</strong></div>
+        <div class="pd-hero"><div class="pd-line"><div><small>ĐIỂM HỌC TẬP</small><div class="pd-big">${s.points} đ</div></div><strong>Bậc ${s.level}/10</strong></div>
         <div class="pd-line"><span>🔥 ${s.streak} ngày</span><span>💎 ${s.gems}</span><span>⚡ ${s.bossWins} Boss</span></div></div>
         <article><h3>Kết quả của con</h3>
           <div class="p-dash-stats">${stat(s.rows.length,"Đã làm")}${stat(s.first,"Đúng độc lập")}${stat(s.due.length,"Cần ôn")}</div>
-          <p>${s.right} đúng tổng cộng · ${s.rows.filter(r=>r.reason==="timeout").length} hết giờ · ${s.reviews} lượt ôn 4.0</p>
-          <p>Đúng độc lập là đúng ngay lần đầu, không dùng gợi ý. Bấm “Con đã hiểu” chỉ ghi nhận lượt ôn.</p>
+          <p>${s.right} đúng tổng cộng · ${s.rows.filter(r=>r.reason==="timeout").length} hết giờ · ${s.reviews} lượt ôn</p>
+          <p>Đúng độc lập là đúng ngay lần đầu, không dùng gợi ý. ${s.reviewAttempts?"Ôn trắc nghiệm đúng "+s.reviewCorrect+"/"+s.reviewAttempts+" lượt.":"Chưa ôn trắc nghiệm."} Điểm bài đầu được giữ nguyên. Kho có ${s.lessons.length} bài đã gửi.</p>
           <h3>7 ngày gần nhất</h3><div class="pd-chart">${bars}</div>
           <p><span style="color:#67edcf">● Đúng độc lập</span>　<span style="color:#a9c6ff">● Các lượt khác</span></p>
           <p>Hôm nay · ${s.today.count} câu từ bản 4.0 · ${s.today.earned} 💎 · Boss ${s.today.boss}/5</p>

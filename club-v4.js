@@ -149,7 +149,7 @@ const Club = (() => {
       content='<section class="card4 pad"><h2>Đổi '+esc(confirming.name)+'?</h2><p class="result">Dùng '+confirming.price+' trong '+s.gems+' kim cương.</p><div class="grid">'+button("cancel","Quay lại")+button("yes","Đồng ý","primary")+"</div></section>";
       target="cancel";
     } else content=({home,pet,shop,boss})[page](s);
-    box.innerHTML=`<div class="bar"><div><h1>Đảo Mây <span class="stat">4.1</span></h1><div class="sub">${Study.profiles[s.pid]} · ${s.points} điểm</div></div>
+    box.innerHTML=`<div class="bar"><div><h1>Đảo Mây <span class="stat">4.2</span></h1><div class="sub">${esc(Study.display(s))} · ${s.points} điểm</div></div>
       <div class="metrics">🍎 ${s.food}　💎 ${s.gems}　⚡ ${s.bossWins} Boss</div>${button("exit","Đóng")}</div>
       <div class="rail">${Object.keys(pages).map(k=>button("go-"+k,pages[k],page===k?"current":"")).join("")}</div>${content}
       <div class="hint"><span class="note" role="status">${esc(notice||"◀ ▶ ▲ ▼ Chọn  ·  OK Mở  ·  Back Quay lại")}</span><span id="club-status">${esc(journal().status())}</span></div>`;
@@ -191,7 +191,8 @@ const Club = (() => {
       const ok=Number(id.slice(4))===round.index;
       const elapsedSec=Math.floor((performance.now()-round.started)/1000);
       j.append("answer",{boss:true,title:"Boss Mây Tím",subject:round.subject,question:round.q,isCorrect:ok,
-        wrongCount:ok?0:1,reason:ok?"correct":"wrong",points:ok?10:0,elapsedSec,nextReviewAt:Date.now()+(ok?3:1)*Study.DAY});
+        quiz:{question:round.q,options:round.options.map(String),correctIndex:round.index},
+        wrongCount:ok?0:1,reason:ok?"correct":"wrong",points:ok?10:0,elapsedSec,nextReviewAt:Date.now()+Study.DAY});
       round.msg=ok?"Đúng rồi! +10 điểm và 1 quả táo.":"Cùng cô xem đáp án nhé! Đó là "+round.options[round.index]+". Cùng thử câu khác nhé!";
       speak(ok&&s.today.boss===4?"Chiến thắng! Con đã vượt qua Boss Mây Tím!":round.msg);
       return render("start");

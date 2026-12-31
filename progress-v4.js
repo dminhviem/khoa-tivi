@@ -15,15 +15,84 @@ const Study = (() => {
   const label = n => new Date(n*DAY).toISOString().slice(5,10).split("-").reverse().join("/");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, x=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[x]);
   const own = (obj,key) => Object.prototype.hasOwnProperty.call(obj,key);
-  const subject = s => s==="tv"?"vi":own(names,s)?s:"other";
+  const subject = s => {
+    const code=String(s||"").trim().toLowerCase();
+    if(code==="tv")return "vi";
+    if(own(names,code))return code;
+    return Object.keys(names).find(k=>names[k].toLowerCase()===code)||"other";
+  };
   const entries = obj => Object.keys(obj||{}).filter(k=>obj[k] && typeof obj[k]==="object");
   const validPID = pid => { if (!own(profiles,pid)) throw Error("Hồ sơ không hợp lệ"); };
+  // 4.2 keeps the old journal and appends separate, profile-scoped events.
+  const intervals=[1,3,7,14,30];
+  const cleanName=n=>typeof n==="string"?n.trim().replace(/\s+/g," ").slice(0,22):"";
+  const display=s=>profiles[s.pid]+(s.nickname?" – "+s.nickname:"");
+  const clean=x=>typeof x==="string"||typeof x==="number"?String(x).trim():"";
+  function quizCopy(q){
+    if(!q || !clean(q.question) || !Array.isArray(q.options) || q.options.length<2)return null;
+    const options=Array.from(q.options,clean);
+    const correctIndex=[q.correctIndex,q.answerIndex,q.correct,q.answer].find(n=>Number.isInteger(n)&&n>=0&&n<options.length);
+    if(correctIndex===undefined||options.includes("")||new Set(options).size!==options.length)return null;
+    return {question:clean(q.question),options,correctIndex,explanation:clean(q.explanation||q.explain||q.solution)};
+  }
+  function canonical(value){
+    if(Array.isArray(value))return value.map(canonical);
+    if(!value||typeof value!=="object")return value;
+    const out=Object.create(null);
+    for(const key of Object.keys(value).sort())out[key]=canonical(value[key]);
+    return out;
+  }
+  // Snapshot lesson content only. No upload, credentials or transient send time.
+  function pack(item){
+    const {title,grade,subject:code,steps,quiz,topic}=item;
+    const copy={title,grade,subject:subject(code),steps,quiz,topic};
+    return JSON.stringify(canonical(copy));
+  }
+  function unpack(value,pid){
+    try{
+      const item=JSON.parse(value);
+      if(!item || !Array.isArray(item.steps) || (!item.steps.length && !item.quiz) ||
+        item.steps.some(step=>!step||typeof step!=="object") || (item.quiz && !quizCopy(item.quiz)))return null;
+      if((+item.grade===1&&pid!=="be1_lop1")||(+item.grade===4&&pid!=="be2_lop4"))return null;
+      return {...item,profile:pid,subject:subject(item.subject)};
+    }catch(_){return null;}
+  }
+  function cardKey(title,code,q){
+    return JSON.stringify([clean(title),subject(code),q.question,q.options,q.correctIndex]);
+  }
+  // Older records may omit the subject. Require the same profile, title,
+  // question and any known subject. Refuse conflicting sources.
+  function recover(row,lessons,pid){
+    const ownQuiz=quizCopy(row.quiz)||quizCopy(row);
+    if(ownQuiz)return ownQuiz;
+    if(!clean(row.title)||!clean(row.question))return null;
+    const found=new Map();
+    for(const item of lessons){
+      if(!item || (item.profile&&item.profile!==pid) || (row.subject!=="other"&&subject(item.subject)!==row.subject) ||
+        clean(item.title)!==clean(row.title))continue;
+      const q=quizCopy(item.quiz);
+      if(q && q.question===clean(row.question))found.set(cardKey(item.title,item.subject,q),q);
+    }
+    return found.size===1?[...found.values()][0]:null;
+  }
+  function plan(row,correct){
+    const advance=row.independent||row.lastReview===true||row.lastReview===false;
+    const level=correct&&advance?Math.min(4,(row.levelReview||0)+1):0;
+    return {level,days:intervals[level]};
+  }
+  function reviewPriority(row){
+    if(row.lastReview===false)return 0;
+    if(!row.reviewed&&!row.isCorrect)return 1;
+    if(!row.independent)return 2;
+    return 3;
+  }
   function project(pid,old,events,now=Date.now()){
     validPID(pid);
     const today=day(now);
     const s={pid,points:0,level:0,food:0,fed:0,gems:0,pet:null,owned:{},wear:{},rewards:[],claims:[],
       rows:[],byDay:{},streak:0,best:0,bossWins:0,legacy:0,reviews:0};
-    const questions=new Map();
+    const questions=new Map(), archive=new Map();
+    s.readLessons=[];s.nickname=""; s.reviewCorrect=0; s.reviewAttempts=0;
     function bucket(d){
       return s.byDay[d] || (s.byDay[d]={count:0,right:0,boss:0,tries:0,earned:0});
     }
@@ -32,6 +101,8 @@ const Study = (() => {
         isCorrect:r.isCorrect===true && !["timeout","wrong"].includes(r.reason),
         reviewed:false, due:Number(r.nextReviewAt)||0};
       row.independent=row.isCorrect && !r.wrongCount && !r.hinted;
+      row.levelReview=0;
+      row.quiz=quizCopy(r.quiz)||quizCopy(r);
       s.rows.push(row);
       questions.set(id,row);
       const d=bucket(day(row.createdAt));
@@ -58,6 +129,28 @@ const Study = (() => {
     for(const id of sorted){
       const r=events[id], d=day(r.createdAt);
       switch(r.kind){
+        case "nickname": s.nickname=cleanName(r.nickname);break;
+        case "lesson":{
+          if(typeof r.content!=="string" || archive.has(r.content))break;
+          const item=unpack(r.content,pid);
+          if(item)archive.set(r.content,{...item,archiveId:id});
+          break;
+        }
+        case "readLesson":s.readLessons.push(r.target);break;
+        case "practice":{
+          const q=questions.get(r.target);
+          if(!q || typeof r.correct!=="boolean")break;
+          if(!q.quiz && r.recovered && r.recovered.question===q.question)q.quiz=quizCopy(r.recovered);
+          const next=plan(q,r.correct);
+          q.levelReview=next.level;
+          q.due=r.createdAt+next.days*DAY;
+          q.reviewed=true;
+          q.lastReview=r.correct;
+          q.reviewTime=r.createdAt;
+          s.reviews++;s.reviewAttempts++;
+          if(r.correct)s.reviewCorrect++;
+          break;
+        }
         case "answer":
           addRow(id,r,false);
           if(d!==last){chain=d===last+1?chain+1:1; last=d; s.best=Math.max(s.best,chain);}
@@ -106,7 +199,19 @@ const Study = (() => {
     s.rows.sort((a,b)=>b.createdAt-a.createdAt);
     s.right=s.rows.filter(x=>x.isCorrect).length;
     s.first=s.rows.filter(x=>x.independent).length;
-    s.due=s.rows.filter(x=>(!x.reviewed && !x.isCorrect) || (x.due && x.due<=now));
+    s.lessons=Array.from(archive.values()).reverse();
+    // Consolidate identical cards without changing any original attempt or score.
+    const cards=new Map();
+    for(const row of s.rows){
+      if(!row.quiz && s.lessons.length)row.quiz=recover(row,s.lessons,pid);
+      const q=row.quiz;
+      const key=q?cardKey(row.title,row.subject,q):row.id;
+      const previous=cards.get(key);
+      if(!previous || (row.reviewTime||row.createdAt)>(previous.reviewTime||previous.createdAt))cards.set(key,row);
+    }
+    s.cards=Array.from(cards.values());
+    s.due=s.cards.filter(x=>(!x.reviewed && !x.isCorrect) || (x.due && x.due<=now))
+      .sort((a,b)=>reviewPriority(a)-reviewPriority(b)||a.due-b.due||a.createdAt-b.createdAt);
     s.pending=s.claims.filter(x=>!x.done);
     return s;
   }
@@ -215,11 +320,29 @@ const Study = (() => {
       }).finally(()=>{loading=null;emit();});
       return loading;
     }
-    const store={model,refresh,append,flush,status,subscribe:cb=>listeners.add(cb)};
+    function settled(){
+      if(!busy)return Promise.resolve(status());
+      return new Promise(resolve=>{
+        function check(){if(!busy){listeners.delete(check);resolve(status());}}
+        listeners.add(check);
+      });
+    }
+    async function archiveLesson(item){
+      if(item.profile!==pid)throw Error("Sai hồ sơ");
+      const content=pack(item);
+      if(!unpack(content,pid))throw Error("Bài chưa đủ dữ liệu");
+      // The sender has already loaded the journal. Persist immediately after
+      // the TV send succeeds, even if the next network request stalls.
+      const exists=Object.values({...cache.events,...pending}).some(r=>r.profile===pid&&r.kind==="lesson"&&r.content===content);
+      if(!exists)append("lesson",{content});
+      else if(Object.keys(pending).length)flush();
+      return settled();
+    }
+    const store={model,refresh,append,flush,status,settled,archiveLesson,subscribe:cb=>listeners.add(cb)};
     stores.set(pid,store);
     window.addEventListener("online",()=>{refresh();flush();});
     if(Object.keys(pending).length)flush();
     return store;
   }
-  return {open,project,profiles,names,goods,pets,esc,day,label,DAY,subject,legacy:()=>read("score")};
+  return {open,project,cleanName,display,quizCopy,cardKey,plan,recover,profiles,names,goods,pets,esc,day,label,DAY,subject,legacy:()=>read("score")};
 })();

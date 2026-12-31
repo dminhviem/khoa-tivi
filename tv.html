@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 4.1</title>
-  <script src="progress-v4.js"></script>
+  <title>Cô Giáo TV 4.2</title>
+  <script src="progress-v4.js?v=4.2"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -568,7 +568,7 @@
       transform: scale(1.03);
     }
 
-    /* Cô Giáo TV 4.1 */
+    /* Cô Giáo TV 4.2 */
     body{padding:70px 3vw 22px;background:radial-gradient(ellipse at 30% 15%,#204866,#101e36 68%)}
     #tv-top-bar{width:max-content;max-width:98vw;gap:5px;padding:5px 8px}
     .tv-nav-btn{padding:6px .75vw;font-size:clamp(12px,1.2vw,18px)}
@@ -618,7 +618,37 @@
     @media(max-height:640px){#club{font-size:clamp(14px,2.6vh,18px);padding:2vh 4vw}#club .rail{margin:2.5vh 0}#club .mission{padding:.6em 0}#club .pad{padding:.9em}#club .land{height:31vh}}
     @media(max-width:990px){#nav-hint-key{display:none}#tv-top-bar{gap:3px}.tv-nav-btn{font-size:1.35vw;padding:.55em .4vw}}
 
-  </style>
+      body.reviewing #stage,body.reviewing #hint-drawer{visibility:hidden}
+    #tv-top-bar{box-sizing:border-box}
+    #nav-be1,#nav-be2{min-width:0;max-width:16vw;text-overflow:ellipsis;overflow:hidden}
+    #review-modal,#syl-modal{width:min(80vw,1100px);max-width:none;box-sizing:border-box;
+      max-height:86vh;overflow-y:auto;overscroll-behavior:contain;padding:3vh 2.6vw;
+      background:linear-gradient(140deg,#102d50,#0b1834 75%);border:2px solid #60dcf7;
+      box-shadow:0 0 0 120vmax #03152cba,0 20px 65px #02091fcc;border-radius:22px;overflow-wrap:anywhere}
+    #review-modal button,#syl-modal button{font-family:inherit;scroll-margin:12px}
+    #review-modal .modal-focused,#syl-modal .modal-focused{transform:none;outline-offset:3px}
+    .rv-bar,#rv-actions,.syl-item{display:flex;align-items:center;justify-content:space-between;gap:1vw}
+    .rv-bar{font-size:clamp(19px,2vw,33px);color:#8ceaff}
+    #rv-count,.syl-state{white-space:nowrap;font-weight:bold;background:#21486b;color:#e5f9ff;
+      border-radius:40px;padding:.4em .85em;font-size:clamp(14px,1.3vw,24px)}
+    #rv-count:empty{display:none}
+    .rv-tag,.syl-group{font-weight:bold;margin:2vh 0 1vh;color:#ffd884;font-size:clamp(16px,1.45vw,25px)}
+    .rv-question{font-size:clamp(21px,2.35vw,42px);font-weight:700;line-height:1.3;white-space:pre-line}
+    .rv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2vh 1.4vw;margin:3vh 0}
+    .rv-choice{display:flex;align-items:center;gap:1vw;text-align:left;color:#fff;min-height:9vh;
+      font-size:clamp(18px,2vw,36px);font-weight:bold;padding:.55em .7em;background:#1c3c64;
+      border-radius:14px;border:2px solid #4774a3;cursor:pointer;opacity:1}
+    .rv-choice b{padding:.2em .5em;background:#ffffff20;border-radius:8px;white-space:nowrap}
+    .rv-choice.modal-focused,.syl-item.modal-focused{background:#225cb0}
+    .rv-choice.rv-good{background:#00624e;border-color:#58ebbd}
+    .rv-choice.rv-wrong{background:#853352;border-color:#ffa5ae}
+    .rv-note{font-size:clamp(16px,1.55vw,27px);line-height:1.45;color:#c1d7f3;margin-top:1vh}
+    .rv-result{color:#fef3c5}
+    #rv-actions{justify-content:flex-end;flex-wrap:wrap}
+    #rv-actions button,#syl-modal .rv-btn{font-size:clamp(16px,1.45vw,26px);color:white;background:#334e6d;padding:.6em 1.15em;margin:2vh 0 0}
+    #rv-actions .rv-next{background:#245aca}
+    .syl-item{font-size:clamp(17px,1.6vw,28px)}
+</style>
 <script>
 window.onerror = function(msg, url, line) {
   var d = document.getElementById("tv-dbg-err");
@@ -640,7 +670,7 @@ window.onerror = function(msg, url, line) {
     <button class="tv-nav-btn" id="nav-syl" onclick="openSyllabus()">📚 Học chủ đề</button>
     <button class="tv-nav-btn" id="nav-rv" onclick="openSmartReview()">🧠 Ôn tập</button>
     <button class="tv-nav-btn" id="nav-wb" onclick="openWorldMap()">🗺️ Bản đồ</button>
-    <button class="tv-nav-btn" id="nav-club" onclick="Club.open()">🌤 Đảo Mây 4.1</button>
+    <button class="tv-nav-btn" id="nav-club" onclick="Club.open()">🌤 Đảo Mây 4.2</button>
     <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><button class="tv-nav-btn" id="nav-reload" onclick="location.reload(true)">🔄 Làm mới</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
   </div>
 
@@ -687,8 +717,17 @@ window.onerror = function(msg, url, line) {
     let quizAnswered = false, quizHinted = false;
     let quizOwner = null;
     const watched = new Set();
+    function displayProfile(state){
+      const one=state.pid==="be1_lop1";
+      const label=Study.display(state);
+      const b=document.getElementById(one?"nav-be1":"nav-be2");
+      b.textContent=(one?"👶 ":"🎒 ")+label;
+      b.title=label;
+      if(!currentLesson&&state.pid===currentChildProfile)document.getElementById("lessonTitle").textContent=label;
+    }
     function showProgress(){
       const j=journal(), state=j.model();
+      displayProfile(state);
       scoreData = {level:state.level, points:state.points};
       updateMountainUI();
       document.getElementById("sync-v4").textContent = j.status();
@@ -729,6 +768,19 @@ window.onerror = function(msg, url, line) {
 
     function speak(text) { speakWithLang(text, "vi"); }
 
+    // Keep static diagrams, never execute markup saved with a lesson.
+    function lessonDrawing(svg){
+      const node=new DOMParser().parseFromString(String(svg),"image/svg+xml").documentElement;
+      if(node.localName!=="svg"||node.namespaceURI!=="http://www.w3.org/2000/svg")return "";
+      const shapes=new Set(["svg","g","text","tspan","path","rect","line","circle","ellipse","polyline","polygon","title","desc","defs","linearGradient","radialGradient","stop"]);
+      for(const el of [node,...node.querySelectorAll("*")]){
+        if(!shapes.has(el.localName)||el.namespaceURI!==node.namespaceURI){el.remove();continue;}
+        for(const a of Array.from(el.attributes)){
+          if(!/^(viewBox|width|height|fill|stroke|stroke-width|stroke-linecap|stroke-linejoin|stroke-dasharray|transform|opacity|x|y|x1|x2|y1|y2|cx|cy|dx|dy|r|rx|ry|d|points|font-size|font-weight|text-anchor|dominant-baseline|offset|stop-color|id)$/.test(a.name)||/url\s*\(/i.test(a.value))el.removeAttribute(a.name);
+        }
+      }
+      return node.outerHTML;
+    }
     function render() {
       if (!currentLesson) return;
       const steps = currentLesson.steps || [];
@@ -742,37 +794,41 @@ window.onerror = function(msg, url, line) {
 
       if (!isQuiz) {
         const s = steps[currentIndex];
+        if(!currentLesson.quiz && currentIndex===steps.length-1 && currentLesson.archiveId &&
+           !journal().model().readLessons.includes(currentLesson.archiveId)){
+          journal().append("readLesson",{target:currentLesson.archiveId});
+        }
         stage.innerHTML = `
-          <div class="step-title">${s.heading || s.title || ""}</div>
+          <div class="step-title">${Study.esc(s.heading || s.title || "")}</div>
           ${formatVisual(s.visual)}
-          ${s.diagram && s.diagram.type === "convert" && Array.isArray(s.diagram.rows) ? `<div class="diag-box diag-cards">${s.diagram.rows.map(r => `<div class="diag-card-row"><span class="pill-blue">${r.from || ""}</span><span style="color:#fde047;font-size:32px;font-weight:900;padding:0 6px;">+</span><span class="pill-green">${r.add || ""}</span><span style="color:#38bdf8;font-size:32px;font-weight:900;padding:0 6px;">→</span><span class="pill-yellow">${r.result || ""}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "cards" && Array.isArray(s.diagram.items) ? `<div class="diag-box diag-cards">${s.diagram.items.map(it => `<div class="diag-card-row"><span class="pill-blue">${it}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "bar" && s.diagram.item1 ? `
+          ${s.diagram && s.diagram.type === "convert" && Array.isArray(s.diagram.rows) ? `<div class="diag-box diag-cards">${s.diagram.rows.map(r => `<div class="diag-card-row"><span class="pill-blue">${Study.esc(r.from || "")}</span><span style="color:#fde047;font-size:32px;font-weight:900;padding:0 6px;">+</span><span class="pill-green">${Study.esc(r.add || "")}</span><span style="color:#38bdf8;font-size:32px;font-weight:900;padding:0 6px;">→</span><span class="pill-yellow">${Study.esc(r.result || "")}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "cards" && Array.isArray(s.diagram.items) ? `<div class="diag-box diag-cards">${s.diagram.items.map(it => `<div class="diag-card-row"><span class="pill-blue">${Study.esc(it)}</span></div>`).join("")}</div>` : s.diagram && s.diagram.type === "bar" && s.diagram.item1 ? `
             <div class="diag-box">
               <div class="diag-row">
-                <div class="diag-label">${s.diagram.item1}</div>
+                <div class="diag-label">${Study.esc(s.diagram.item1)}</div>
                 <div class="diag-bar-wrap">
                   <div class="diag-bar-1"></div>
                 </div>
               </div>
               <div class="diag-row">
-                <div class="diag-label">${s.diagram.item2}</div>
+                <div class="diag-label">${Study.esc(s.diagram.item2)}</div>
                 <div class="diag-bar-wrap">
                   <div class="diag-bar-2"></div>
-                  <div class="diag-diff">${s.diagram.diff || ""}</div>
+                  <div class="diag-diff">${Study.esc(s.diagram.diff || "")}</div>
                 </div>
               </div>
-              ${s.diagram.total ? `<div class="diag-total">👉 ${s.diagram.total}</div>` : ""}
+              ${s.diagram.total ? `<div class="diag-total">👉 ${Study.esc(s.diagram.total)}</div>` : ""}
             </div>` : s.diagram && s.diagram.item1 ? `
             <div class="diag-box diag-cards">
-              ${[s.diagram.item1, s.diagram.item2, s.diagram.diff, s.diagram.total].filter(Boolean).map(x => `<div class="diag-card-row"><span class="pill-blue">${x}</span></div>`).join("")}
+              ${[s.diagram.item1, s.diagram.item2, s.diagram.diff, s.diagram.total].filter(Boolean).map(x => `<div class="diag-card-row"><span class="pill-blue">${Study.esc(x)}</span></div>`).join("")}
             </div>` : ""}
-          ${s.svg ? `<div class="svg-box">${s.svg}</div>` : ""}
-          <div class="speech">"${s.speech}"</div>
+          ${s.svg ? `<div class="svg-box">${lessonDrawing(s.svg)}</div>` : ""}
+          <div class="speech">"${Study.esc(s.speech)}"</div>
         `;
         if (!getOpenModal()) speakLessonStep(s);
       } else {
         const q = currentLesson.quiz;
         const optsHtml = q.options.map((opt, idx) =>
-          `<button class="opt-btn ${idx === quizFocusIndex ? 'focused' : ''}" id="opt-${idx}">${opt}</button>`
+          `<button class="opt-btn ${idx === quizFocusIndex ? 'focused' : ''}" id="opt-${idx}">${Study.esc(opt)}</button>`
         ).join('');
         stage.innerHTML = `
           <div class="timer-display" id="quiz-timer-display">Dưới 2 phút: +20đ | Từ 2 phút: +10đ | Đủ 5 phút: hết giờ</div>
@@ -781,7 +837,7 @@ window.onerror = function(msg, url, line) {
             
           </div>
           <div class="step-title">🎮 Kiểm tra nhanh nhé!</div>
-          <div class="visual" style="font-size:44px;">${q.question}</div>
+          <div class="visual" style="font-size:44px;">${Study.esc(q.question)}</div>
           <div class="options">${optsHtml}</div>
           <div class="speech" id="quizFeedback"></div>
         `;
@@ -873,7 +929,7 @@ window.onerror = function(msg, url, line) {
 
       function formatVisual(v) {
       if (!v) return "";
-      let s = String(v);
+      let s = Study.esc(v);
       s = s.replace(/\s*\|\s*/g, "\n");
       const parts = s.split(/\n+/).map(x => x.trim()).filter(Boolean);
       if (parts.length <= 1) return `<div class="visual">${s}</div>`;
@@ -1061,6 +1117,8 @@ window.onerror = function(msg, url, line) {
               if (data.profile && data.profile !== pid) return;
               if (!data.profile && ((Number(data.grade)===1 && pid!=="be1_lop1") ||
                   (Number(data.grade)===4 && pid!=="be2_lop4"))) return;
+              if(!data.steps && data.quiz)data.steps=[];
+              if(data.quiz && !Study.quizCopy(data.quiz))return;
               if (!Array.isArray(data.steps) || (!data.steps.length && !data.quiz)) return;
               if (data.updatedAt !== lastUpdatedAt) {
                 lastUpdatedAt = data.updatedAt;
@@ -1302,11 +1360,11 @@ window.onerror = function(msg, url, line) {
       if (!quizOwner || quizOwner!==currentChildProfile || !currentLesson) return;
       const q=currentLesson.quiz;
       Study.open(quizOwner).append("answer", {
-        title: String(currentLesson.title||"Bài tập").slice(0,140),
+        title: String(currentLesson.title||"Bài tập"),
         subject: Study.subject(currentLesson.subject),
-        question: String(q.question||"").slice(0,400),
+        question: String(q.question||""),quiz:Study.quizCopy(q),
         isCorrect, reason, points, wrongCount:quizWrongCount, hinted:quizHinted,
-        elapsedSec:window.quizElapsedSec||0, nextReviewAt:Date.now()+(isCorrect?3:1)*Study.DAY
+        elapsedSec:window.quizElapsedSec||0, nextReviewAt:Date.now()+Study.DAY
       });
     }
 
@@ -1372,80 +1430,142 @@ window.onerror = function(msg, url, line) {
 
 
   <button id="review-fab" onclick="openSmartReview()">🧠 Ôn tập thông minh</button>
-  <div id="review-modal">
-    <div style="font-size:22px;font-weight:700;color:#38bdf8;margin-bottom:10px;">🧠 Ôn tập thông minh (các câu cần nhớ lại)</div>
-    <div id="rv-body" style="font-size:20px;line-height:1.5;min-height:80px;">Đang tải...</div>
-    <div style="margin-top:10px;">
-      <button class="rv-btn" style="background:#16a34a;color:#fff;" onclick="markCurrentReviewDone()">✅ Con đã hiểu</button>
-      <button class="rv-btn" style="background:#2563eb;color:#fff;" onclick="nextReviewItem()">⏭ Câu tiếp</button>
-      <button class="rv-btn" style="background:#475569;color:#fff;" onclick="closeSmartReview()">Đóng</button>
-    </div>
+  <div id="review-modal" role="dialog" aria-modal="true" aria-labelledby="rv-head">
+    <div class="rv-bar"><b id="rv-head">Ôn tập thông minh</b><span id="rv-count"></span></div>
+    <div id="rv-body" aria-live="polite"></div>
+    <div id="rv-actions"></div>
   </div>
 
-
   <script>
-    var rvList = [];
-    var rvIdx = 0;
+    let rvList=[],rvIdx=0;
+    const rv=id=>document.getElementById("rv-"+id);
+    const letter=n=>n<26?String.fromCharCode(65+n):String(n+1);
 
-    function openSmartReview() {
-      var modal = document.getElementById("review-modal");
-      var body = document.getElementById("rv-body");
-      if (!modal || !body) return;
-      rvList = [];
-      rvIdx = 0;
-      var session = showModal(modal);
-      session.reviewReady = false;
-      body.innerText = "Đang tìm các câu cần ôn cho bé...";
-
-      const j=journal();
-      j.refresh().then(()=>{
-        if (session!==modalSession || session.profile!==currentChildProfile) return;
-        rvList=j.model().due;
-        session.reviewReady=true;
-        if(!rvList.length && j.status().includes("Chưa tải")){
-          body.textContent="Chưa tải được lịch sử. Thử lại khi có mạng.";
-          return;
-        }
-        renderReviewItem();
-      });
+    function reviewButton(label,action,cls=""){
+      const btn=document.createElement("button");
+      btn.className="rv-btn "+cls;
+      btn.textContent=label;
+      btn.onclick=action;
+      rv("actions").appendChild(btn);
+      return btn;
     }
-
-    function renderReviewItem(prefix = "") {
-      var body = document.getElementById("rv-body");
-      if (!body) return;
-      if (rvList.length === 0) {
-        body.innerHTML = "<span style='color:#4ade80;'>🎉 Tuyệt vời! Hôm nay bé không có câu nào cần ôn lại cả.</span>";
-        if (typeof speakWithLang === "function") speak(prefix + "Tuyệt vời! Hôm nay con không có câu nào cần ôn lại.");
-        return;
+    function reviewActions(canNext){
+      rv("actions").textContent="";
+      if(canNext)reviewButton("Câu tiếp  ›",nextReviewItem,"rv-next");
+      reviewButton("Đóng",closeAllModals);
+    }
+    async function openSmartReview(){
+      rvList=[];rvIdx=0;
+      rv("body").textContent="Đang tìm câu cần ôn…";
+      rv("count").textContent="";
+      reviewActions(false);
+      const session=showModal(document.getElementById("review-modal")), j=journal();
+      await j.refresh();
+      if(session!==modalSession || session.profile!==currentChildProfile)return;
+      const s=j.model(), pool=s.lessons.slice();
+      // Keep every historic result, even when the old app never saved choices.
+      if(s.due.some(r=>!r.quiz)){
+        const samples=await loadSamples();
+        if(session!==modalSession || session.profile!==currentChildProfile)return;
+        pool.push(...(samples[session.profile]||[]),...worldSample(session.profile,"vi"),...worldSample(session.profile,"khoahoc"));
+        if(currentLesson && (currentLesson.profile===session.profile ||
+          (!currentLesson.profile&&+currentLesson.grade===(session.profile==="be1_lop1"?1:4))))pool.push(currentLesson);
       }
-      var it = rvList[rvIdx % rvList.length];
-      var reasonTxt = it.reviewed || it.isCorrect ? "Đến lịch ôn" : it.reason === "timeout" ? "Hết giờ" : "Chưa đúng";
-      var qTxt = it.question || it.title || "Bài tập cần ôn lại";
-      body.innerHTML = "<div style='font-size:15px;color:#fbbf24;margin-bottom:6px;'>Câu " + ((rvIdx % rvList.length) + 1) + "/" + rvList.length + " • (" + reasonTxt + ")</div>"
-        + "<div>" + Study.esc(qTxt) + "</div>";
-      if (typeof speakWithLang === "function") speak(prefix + qTxt);
-    }
-
-    function nextReviewItem() {
-      if (rvList.length === 0) return;
-      rvIdx = (rvIdx + 1) % rvList.length;
+      const seen=new Set();
+      rvList=s.due.map(r=>({...r,wasMissing:!r.quiz,quiz:Study.recover(r,pool,s.pid)})).filter(r=>{
+        if(!r.quiz)return true;
+        const k=Study.cardKey(r.title,r.subject,r.quiz);
+        if(seen.has(k))return false;
+        seen.add(k);return true;
+      }).sort((a,b)=>Number(!a.quiz)-Number(!b.quiz));
+      session.reviewReady=true;
       renderReviewItem();
     }
-
-    function markCurrentReviewDone() {
-      if (!modalSession || !modalSession.reviewReady || modalSession.profile !== currentChildProfile) return;
-      if (rvList.length === 0) { closeSmartReview(); return; }
-      var it = rvList[rvIdx % rvList.length];
-      journal().append("review", {target:it.id});
-      rvList.splice(rvIdx % rvList.length, 1);
-      renderReviewItem("Giỏi lắm! Cô đã hẹn ôn lại câu này sau 3 ngày nữa. ");
+    function renderReviewItem(){
+      const session=modalSession, body=rv("body"), it=rvList[rvIdx];
+      rv("head").textContent="Ôn tập • "+Study.display(journal().model());
+      rv("count").textContent=it?"Câu "+(rvIdx+1)+" / "+rvList.length:"";
+      session.answered=false;
+      reviewActions(rvList.length>1);
+      if(!it){
+        body.textContent=journal().status().includes("Chưa tải")?"Chưa tải đủ lịch sử. Hãy thử lại khi có mạng.":"Con đã ôn xong các câu đến hạn hôm nay!";
+        initModalFocus();speak(body.textContent);return;
+      }
+      const q=it.quiz, esc=Study.esc;
+      const reason=it.lastReview===false?"Ôn lại câu sai":it.reviewed||it.isCorrect?"Đến lịch ôn":it.reason==="timeout"?"Hết giờ":"Cần luyện thêm";
+      body.innerHTML='<div class="rv-tag">'+Study.names[it.subject]+'  ·  '+reason+'</div><div class="rv-question">'+esc(it.question||it.title||"Bài cũ")+'</div>';
+      if(!q){
+        body.innerHTML+='<p class="rv-note">Bài cũ thiếu lựa chọn hoặc đáp án. Nhờ bố mẹ gửi lại đúng bài để ôn trắc nghiệm.</p>';
+        const old=reviewButton("Đã ôn cùng bố mẹ",()=>{
+          if(session!==modalSession||session.answered||rvList[rvIdx]!==it)return;
+          session.answered=true;
+          journal().append("review",{target:it.id});
+          nextReviewItem();
+        });
+        rv("actions").prepend(old);
+      }else{
+        const grid=document.createElement("div");
+        grid.className="rv-grid";
+        q.options.forEach((option,i)=>{
+          const b=document.createElement("button");
+          b.className="rv-choice";
+          b.innerHTML="<b>"+letter(i)+"</b><span>"+esc(option)+"</span>";
+          b.onclick=()=>answerReview(session,it,i);
+          grid.appendChild(b);
+        });
+        body.appendChild(grid);
+        const note=document.createElement("div");
+        note.className="rv-note";note.textContent="Dùng phím mũi tên để chọn, bấm OK để trả lời.";
+        body.appendChild(note);
+      }
+      session.element.scrollTop=0;
+      initModalFocus();
+      speak(it.question||it.title);
     }
-
-    function closeSmartReview() {
-      closeAllModals();
+    function answerReview(session,it,choice){
+      if(session!==modalSession||session.profile!==currentChildProfile||session.answered||rvList[rvIdx]!==it)return;
+      session.answered=true;
+      const q=it.quiz,correct=choice===q.correctIndex,next=Study.plan(it,correct);
+      journal().append("practice",{target:it.id,choice,correct,...(it.wasMissing?{recovered:q}:{})});
+      rv("body").querySelectorAll(".rv-choice").forEach((btn,i)=>{
+        btn.disabled=true;
+        btn.classList.remove("modal-focused");
+        if(i===q.correctIndex){btn.classList.add("rv-good");btn.firstChild.textContent="✓ "+letter(i);}
+        else if(i===choice){btn.classList.add("rv-wrong");btn.firstChild.textContent="× "+letter(i);}
+      });
+      const result=correct?"Tuyệt vời! Con trả lời chính xác rồi!":"Cùng cô xem lại nhé! Đáp án là "+letter(q.correctIndex)+". "+q.options[q.correctIndex]+".";
+      const explanation=q.explanation||"";
+      const note=rv("body").querySelector(".rv-note");
+      note.textContent=result+" "+explanation+" • Hẹn ôn sau "+next.days+" ngày.";
+      note.classList.add("rv-result");
+      reviewActions(rvList.length>1);
+      initModalFocus();
+      speak(result+" "+explanation);
+    }
+    function nextReviewItem(){
+      if(!modalSession||!modalSession.reviewReady||!rvList.length)return;
+      if(modalSession.answered)rvList.splice(rvIdx,1);
+      else rvIdx++;
+      if(rvIdx>=rvList.length)rvIdx=0;
+      renderReviewItem();
+    }
+    function moveReviewFocus(modal,focused,c){
+      const items=Array.from(modal.querySelectorAll("button:not(:disabled)"));
+      const grid=items.filter(b=>b.classList.contains("rv-choice"));
+      const n=grid.length,i=items.indexOf(focused);
+      if(i<0)return initModalFocus();
+      let next=i;
+      if(c===37||c===39)next=(i+(c===37?-1:1)+items.length)%items.length;
+      else if(i<n){
+        if(c===38)next=i>=2?i-2:Math.min(n+i,items.length-1);
+        else next=i+2<n?i+2:Math.min(n+(i%2),items.length-1);
+      }else if(n){
+        const col=i-n;
+        next=c===40?Math.min(col,n-1):Math.max(0,Math.floor((n-1-col)/2)*2+col);
+      }else next=(i+(c===38?-1:1)+items.length)%items.length;
+      focusInDialog(focused,items[next]);
     }
   </script>
-
 
   <button id="world-fab" onclick="openWorldMap()">🗺️ Bản đồ & Huy hiệu</button>
   <div id="world-modal" role="dialog" aria-modal="true" aria-label="Bản đồ học tập">
@@ -1485,7 +1605,7 @@ window.onerror = function(msg, url, line) {
         if (session!==modalSession || pid!==currentChildProfile) return;
         const state=j.model(), total=state.rows.length,correct=state.first;
         const fixed=state.rows.filter(r=>!r.isCorrect && r.reviewed || r.isCorrect && r.wrongCount>0).length;
-        sub.textContent=Study.profiles[pid]+" • "+total+" lượt | Đúng độc lập "+correct+" | Đã ôn "+state.reviews+
+        sub.textContent=Study.display(state)+" • "+total+" lượt | Đúng độc lập "+correct+" | Đã ôn "+state.reviews+
           (j.status().includes("Chưa tải") ? " • Chưa tải đủ" : "");
 
         var badges = [
@@ -1583,57 +1703,76 @@ window.onerror = function(msg, url, line) {
         steps: [{ heading: title, visual, speech }], quiz: { question, options, correctIndex } }];
     }
 
-    function openSyllabus(subject) {
-      var modal = document.getElementById("syl-modal");
-      var listEl = document.getElementById("syl-list");
-      if (!modal || !listEl) return;
-      listEl.innerText = "Đang tải kho bài học...";
-      document.getElementById("syl-title").textContent = subject
-        ? "📚 " + subjectNames[subject] + " • Chọn bài học" : "📚 Kho Bài Học Chuẩn (Không cần chụp ảnh)";
-      modal.querySelector(".rv-btn").textContent = subject ? "Quay lại bản đồ" : "Đóng";
-      var session = showModal(modal);
-      session.subject = subject;
-      function renderForProfile() {
-        var lessons = syllabusCache[session.profile] || [];
-        if (subject) {
-          lessons = lessons.filter(item => item.subject === subject);
-          if (!lessons.length) lessons = worldSample(session.profile, subject);
-        }
-        session.lessons = lessons;
-        renderSyllabusList(lessons);
+    let pendingSamples=null;
+    function loadSamples(){
+      if(syllabusCache)return Promise.resolve(syllabusCache);
+      if(!pendingSamples){
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),6000);
+        pendingSamples=fetch("syllabus.json?t="+Date.now(),{signal:controller.signal})
+          .then(r=>{if(!r.ok)throw Error();return r.json();})
+          .then(data=>{if(!data)throw Error();return syllabusCache=data;})
+          .catch(()=>({})).finally(()=>{clearTimeout(timer);pendingSamples=null;});
       }
-      if (syllabusCache) return renderForProfile();
-      var xhr = new XMLHttpRequest();
-      xhr.open("GET", "syllabus.json?t=" + Date.now(), true);
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState !== 4 || session !== modalSession) return;
-        if (xhr.status !== 200) {
-          listEl.innerText = "Chưa tải được file syllabus.json.";
-          return;
-        }
-        try { syllabusCache = JSON.parse(xhr.responseText) || {}; }
-        catch (e) { listEl.innerText = "Chưa đọc được kho bài học."; return; }
-        renderForProfile();
-      };
-      xhr.send();
+      return pendingSamples;
     }
-
-    function renderSyllabusList(arr) {
-      var listEl = document.getElementById("syl-list");
-      if (!listEl) return;
-      if (!arr || arr.length === 0) {
-        listEl.innerText = "Chưa có bài học mẫu cho hồ sơ này.";
-        return;
+    async function openSyllabus(subject){
+      const modal=document.getElementById("syl-modal"), list=document.getElementById("syl-list");
+      list.textContent="Đang tải kho bài học…";
+      modal.querySelector(".rv-btn").textContent=subject?"Quay lại bản đồ":"Đóng";
+      const session=showModal(modal), j=journal();
+      session.subject=subject;
+      const [samples]=await Promise.all([loadSamples(),j.refresh()]);
+      if(session!==modalSession||currentChildProfile!==session.profile)return;
+      const s=j.model();
+      let standard=samples[s.pid]||[], sent=s.lessons;
+      if(subject){
+        standard=standard.filter(x=>Study.subject(x.subject)===subject);
+        sent=sent.filter(x=>x.subject===subject);
+        if(!standard.length)standard=worldSample(s.pid,subject);
       }
-      listEl.textContent = "";
-      arr.forEach(function(item, i) {
-        var button = document.createElement("button");
-        button.type = "button";
-        button.className = "syl-item";
-        button.textContent = item.title;
-        button.onclick = function() { loadSyllabusLesson(i); };
-        listEl.appendChild(button);
-      });
+      const title=document.getElementById("syl-title");
+      title.textContent=(subject?subjectNames[subject]:"Học theo chủ đề")+" • "+Study.display(s);
+      if(!syllabusCache)title.textContent+=" · Chưa tải được bài mẫu";
+      if(j.status().includes("Chưa tải"))title.textContent+=" · Kho trên máy";
+      session.lessons=[];
+      list.textContent="";
+      const index=new Map();
+      for(const row of s.cards){
+        if(row.quiz)index.set(Study.cardKey(row.title,row.subject,row.quiz),row);
+      }
+      const due=new Set(s.due);
+      function status(item){
+        const q=Study.quizCopy(item.quiz);
+        const row=q && index.get(Study.cardKey(item.title,item.subject,q));
+        if(!row)return item.archiveId&&s.readLessons.includes(item.archiveId)?"Đã học":"Chưa học";
+        if(due.has(row)||row.lastReview===false)return "Cần ôn";
+        return row.levelReview>=3?"Đã thành thạo":"Đã học";
+      }
+      function group(label,items){
+        if(!items.length)return;
+        const header=document.createElement("div");
+        header.className="syl-group";header.textContent=label+"  ·  "+items.length;
+        list.appendChild(header);
+        for(const item of items){
+          const button=document.createElement("button");
+          const i=session.lessons.push(item)-1;
+          button.type="button";button.className="syl-item";
+          const meta=document.createElement("span");
+          meta.textContent=status(item);meta.className="syl-state";
+          const text=document.createElement("span");
+          text.textContent=(item.topic&&item.topic!==item.title?item.topic+"  ·  ":"")+item.title;
+          button.append(text,meta);
+          button.onclick=()=>{if(session===modalSession)loadSyllabusLesson(i);};
+          list.appendChild(button);
+        }
+      }
+      for(const code of ["toan","vi","en","khoahoc","other"]){
+        const items=sent.filter(x=>x.subject===code).sort((a,b)=>String(a.topic||"").localeCompare(String(b.topic||""),"vi"));
+        group("Bài gia đình gửi  /  "+Study.names[code],items);
+      }
+      group("Bài mẫu",standard);
+      if(!session.lessons.length)list.textContent="Chưa có bài cho hồ sơ này. Hãy gửi bài từ điện thoại.";
+      modal.scrollTop=0;
       initModalFocus();
     }
 
@@ -1683,6 +1822,8 @@ window.onerror = function(msg, url, line) {
       loadProgress();
       pollLesson();
       setInterval(pollLesson, 2000);
+      const other=Study.open(currentChildProfile==="be1_lop1"?"be2_lop4":"be1_lop1");
+      other.refresh().then(()=>displayProfile(other.model()));
       syncNavActive();
       updateNavFocus();
     });
@@ -1695,6 +1836,7 @@ window.onerror = function(msg, url, line) {
       stopVoice();
       var modal = getOpenModal();
       if (!modal) return;
+      document.body.classList.remove("reviewing");
       modal.style.display = "none";
       var focused = modal.querySelector(".modal-focused");
       if (focused) focused.classList.remove("modal-focused");
@@ -1706,20 +1848,27 @@ window.onerror = function(msg, url, line) {
       closeAllModals();
       // Mỗi lần mở có phiên riêng để bỏ qua phản hồi cũ, kể cả khi mở lại cùng hộp.
       modalSession = { element: modal, profile: currentChildProfile };
+      document.body.classList.toggle("reviewing",modal.id==="review-modal");
       modal.style.display = "block";
       updateNavFocus();
       initModalFocus();
       return modalSession;
     }
 
+    function focusInDialog(old,button){
+      if(!button)return;
+      if(old)old.classList.remove("modal-focused");
+      button.classList.add("modal-focused");
+      if(button.scrollIntoView)button.scrollIntoView({block:"nearest",inline:"nearest"});
+    }
     function initModalFocus() {
       var modal = getOpenModal();
       if (!modal) return;
       var old = modal.querySelector(".modal-focused");
       if (old) old.classList.remove("modal-focused");
       if (modal.id === "world-modal") return focusWorldItem(modal.querySelector(".wb-card"));
-      var first = modal.querySelector(".syl-item, button");
-      if (first) first.classList.add("modal-focused");
+      var first = modal.querySelector("button:not(:disabled)");
+      if(first)focusInDialog(null,first);
     }
 
     function handleModalKey(modal, c) {
@@ -1735,11 +1884,11 @@ window.onerror = function(msg, url, line) {
       }
       if (c < 37 || c > 40) return;
       if (modal.id === "world-modal") return moveWorldFocus(modal, focused, c);
-      var items = Array.from(modal.querySelectorAll(".syl-item, button"));
+      if(modal.id==="review-modal")return moveReviewFocus(modal,focused,c);
+      var items = Array.from(modal.querySelectorAll("button:not(:disabled)"));
       if (!focused || !items.length) return initModalFocus();
       var delta = (c === 37 || c === 38) ? -1 : 1;
-      focused.classList.remove("modal-focused");
-      items[(items.indexOf(focused) + delta + items.length) % items.length].classList.add("modal-focused");
+      focusInDialog(focused,items[(items.indexOf(focused)+delta+items.length)%items.length]);
     }
 
     function handleNavKey(c) {
@@ -1801,6 +1950,6 @@ window.onerror = function(msg, url, line) {
     }, true);
   </script>
 
-  <script src="club-v4.js?v=4.1"></script>
+  <script src="club-v4.js?v=4.2"></script>
 </body>
 </html>
