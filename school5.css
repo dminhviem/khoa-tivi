@@ -109,3 +109,33 @@ body.guided5 .stage .scene5>svg{width:95%}
 #school .tile5 i{margin-right:.4vw}
 #school main{grid-template-columns:repeat(4,minmax(0,1fr))}
 #school main.catalog5,#school main.wins5{grid-template-columns:repeat(3,minmax(0,1fr))}
+
+/* Mathematics bookshelf */
+#school .books6{background:#006c62;color:white;border-radius:4vw;margin-left:1.25vw;padding:.72em 1.42em}
+.shelf6{display:grid;gap:2.9vh;text-align:left}
+#school .shelf6 h1{font-size:2.65vw}
+.line6{font-size:1.4vw;font-weight:600;display:flex;align-items:center;gap:1.2vw;color:#244567}
+.line6>span{margin-left:auto}
+#school .line6 button{font-size:1.48vw;border-radius:3vw;padding:.57em 1.6em}
+.days6,.units6{display:grid;gap:2.5vh 1.5vw;grid-template-columns:repeat(3,minmax(0,1fr))}
+.units6{grid-template-columns:repeat(4,minmax(0,1fr))}
+#school .day6,#school .unit6{text-align:left;line-height:1.24;min-height:14.5vh;overflow-wrap:anywhere;
+  font-size:1.5vw;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:.7vh;padding:1.9vh 1.3vw;box-shadow:0 .45vh .9vh #17497812}
+#school .day6{background:#17467d;color:white;min-height:18vh}
+#school .day6:nth-child(2){background:#00675c}
+#school .day6:nth-child(3){background:#514390}
+#school .day6 small,.day6 span{color:#ecf7ff;font-size:1.24vw;font-weight:500}
+#school .day6 b{font-size:1.65vw}
+#school .unit6 small{color:#34609b;font-size:1.16vw}
+#school .unit6 span{color:#007569;font-size:1.12vw}
+#school .unit6.sel5{background:#164483;color:white}
+#school .unit6.sel5 small,#school .unit6.sel5 span{color:#c8f5ff}
+#school .list6 button{min-height:17vh}
+.book6 .mountain-box{display:none}
+body.book6.testing5 #stage{padding-right:2vw!important}
+.book6 .scene5 strong{font-size:2.35vw}
+.book6 .say5{font-size:1.86vw;line-height:1.36}
+.book6 .coach5 h2{font-size:2vw}
+.book6 .scene5,.book6 .coach5{padding:1.65vw;gap:1.6vh}
+.book6 #stage .picks5 button{font-size:1.73vw;padding:.45em .65em}
+.book6 .context5{letter-spacing:.18em;font-size:3vw}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 5.0.7</title>
+  <title>Cô Giáo TV 6.0</title>
   <script src="progress-v4.js?v=5.0.7"></script>
   <style>
     * { box-sizing: border-box; }
@@ -661,7 +661,7 @@ window.onerror = function(msg, url, line) {
   d.innerText = "LOI JS (dong " + line + "): " + msg;
 };
 </script>
-  <link rel="stylesheet" href="school5.css?v=5.0.7">
+  <link rel="stylesheet" href="school5.css?v=6.0">
   <style>
     /* TV browsers that ignore CSS inset still need all four viewport edges. */
     #school, #club { top:0; right:0; bottom:0; left:0; }
@@ -806,6 +806,8 @@ window.onerror = function(msg, url, line) {
         "◀ ▶ Chọn  ·  OK Xác nhận  ·  ▼ Đáp án / Menu  ·  ↶ Trang chủ":
         steps[currentIndex]?.guided?"◀ ▲ ▼ ▶ Di chuyển  ·  OK Chọn  ·  ↶ Trang chủ":"◀ ▶ Đổi bước  ·  OK Nghe lại  ·  ▼ Menu  ·  ↶ Trang chủ";
 
+      if(currentLesson.bookNo)document.querySelector(".footer>div").textContent=isQuiz?
+        "◀ ▶ Chọn  ·  OK Xác nhận  ·  ▼ Đáp án  ·  ↶ Mục lục":"◀ ▲ ▼ ▶ Di chuyển  ·  OK Chọn  ·  ↶ Mục lục";
       if(!isQuiz && !getOpenModal() && !navMode)updateNavFocus();
       if (!isQuiz) {
         const s = steps[currentIndex];
@@ -868,7 +870,7 @@ window.onerror = function(msg, url, line) {
         applyQuizFocus();
         if (!getOpenModal()) {
           if (quizAnswered) stopVoice();
-          else speak([q.context,q.question].filter(Boolean).join(" "));
+          else speak([currentLesson.bookNo?null:q.context,q.question].filter(Boolean).join(" "));
         }
       }
     }
@@ -909,7 +911,10 @@ window.onerror = function(msg, url, line) {
         quizZone=1;
         const q=currentLesson.quiz;
         if(q.explanation)fb.textContent+=" "+q.explanation;
-        again.textContent="OK • "+(currentLesson.course||(!currentLesson.isExtra&&currentLesson.steps.some(st=>st.practice))?"Bài tương tự":"Luyện thêm");
+        if(currentLesson.bookNo){
+          const passed=quizWrongCount===0&&!quizHinted&&quizWrongList.length===0&&(calmQuiz||window.quizElapsedSec<QUIZ_LIMIT_SEC);
+          again.textContent="OK • "+(!passed?"Luyện lại":currentLesson.bookNo===MathBook.books[currentLesson.grade].length?"Về mục lục":"Bài tiếp theo");
+        }else again.textContent="OK • "+(currentLesson.course||(!currentLesson.isExtra&&currentLesson.steps.some(st=>st.practice))?"Bài tương tự":"Luyện thêm");
       }
       if (quizAnswered && quizRevealTimer === null) {
         const btn = document.getElementById("opt-" + correctOption(currentLesson.quiz));
@@ -932,7 +937,10 @@ window.onerror = function(msg, url, line) {
         stopQuizTimer();
         const pts = calmQuiz?10:quizPoints(window.quizElapsedSec);
         logQuizResultToFirebase(true, "correct", pts);
-        if (scoreData.level === 10 && journal().model().rows.filter(r=>!r.legacy&&r.isCorrect).length===10) {
+        if (currentLesson.bookNo) {
+          quizFeedbackText = "Chính xác! (+"+pts+" điểm)";
+          speak((quizWrongCount?"Con đã tự sửa được rồi! ":"Chính xác! ")+q.explanation);
+        } else if (scoreData.level === 10 && journal().model().rows.filter(r=>!r.legacy&&r.isCorrect).length===10) {
           quizFeedbackText = `🎉 CHÚC MỪNG! Con đã lên tới ĐỈNH NÚI! (+${pts} điểm)`;
           speak("Chúc mừng con đã leo lên tới đỉnh núi rồi! Giỏi quá!");
         } else {
@@ -1143,6 +1151,7 @@ window.onerror = function(msg, url, line) {
       showQuizFeedback();
     }
 
+    const tvOpenedAt=Date.now();
     let polling = false;
     function pollLesson() {
       if (polling) return;
@@ -1166,7 +1175,11 @@ window.onerror = function(msg, url, line) {
               if (!Array.isArray(data.steps) || (!data.steps.length && !data.quiz)) return;
               if (data.updatedAt !== lastUpdatedAt) {
                 lastUpdatedAt = data.updatedAt;
+                // A slow initial poll must not replace a book opened while it was in flight.
+                if(currentLesson?.bookNo&&Number(data.updatedAt)<tvOpenedAt)return;
                 delete data.course;
+                delete data.bookNo;
+                delete data.bookSkill;
                 delete data.archiveId;
                 currentLesson = data;
                 currentIndex = 0;
@@ -1888,6 +1901,7 @@ window.onerror = function(msg, url, line) {
       nextAllowedAt=performance.now()+140;
       School.finish();
       Study.open(quizOwner).append("answer", {
+        ...(currentLesson.bookNo?{bookNo:currentLesson.bookNo,bookSkill:currentLesson.bookSkill}:{}),
         title: String(currentLesson.title||"Bài tập"),
         subject: Study.subject(currentLesson.subject),
         question: String(q.question||""),quiz:Study.quizCopy(q),
@@ -1917,7 +1931,7 @@ window.onerror = function(msg, url, line) {
       var isEn = (typeof currentLesson !== "undefined" && currentLesson && currentLesson.subject === "en");
 
       return [
-        "Tầng 1 (Đọc kỹ đề): Con đọc chậm lại đề bài và chú ý các từ khóa chính nhé!" + (isEn ? " (Chú ý nghĩa của từ tiếng Anh trong câu)" : ""),
+        (currentLesson?.bookNo&&currentLesson.bookHint)||"Tầng 1 (Đọc kỹ đề): Con đọc chậm lại đề bài và chú ý các từ khóa chính nhé!" + (isEn ? " (Chú ý nghĩa của từ tiếng Anh trong câu)" : ""),
         "Tầng 2 (Kiến thức cần nhớ): " + (st && st.title ? st.title : "Con nhớ lại quy tắc hoặc từ vựng vừa ôn ở bước trước nhé!"),
         "Tầng 3 (Chia nhỏ bước): Con hãy loại trừ từng đáp án không phù hợp trước, chỉ giữ lại 1–2 đáp án hợp lý nhất.",
         "Tầng 4 (Tự kiểm tra): Con thử thay đáp án mình chọn ngược lại vào câu hỏi xem có hợp nghĩa và đúng logic không nhé!" + (q && q.question ? " (" + q.question.slice(0, 45) + "...)" : "")
@@ -2514,6 +2528,7 @@ window.onerror = function(msg, url, line) {
 
   <script src="club-v4.js?v=5.0"></script>
   <script src="courses.js?v=5.0"></script>
-  <script src="school5.js?v=5.0.7"></script>
+  <script src="math6.js?v=6.0"></script>
+  <script src="school5.js?v=6.0"></script>
 </body>
 </html>

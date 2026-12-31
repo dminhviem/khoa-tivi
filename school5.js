@@ -107,7 +107,7 @@ const School=(()=>{
     if(getOpenModal()!==box)showModal(box);
     const s=journal().model();
     positions=null;
-    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.7</small></b>'+
+    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>6.0</small></b>'+
       (page==="home"?Object.keys(Study.profiles).map(pid=>button(pid,esc(Study.display(Study.open(pid).model())),s.pid===pid?"mine":"")).join(""):button("back","‹ Trang chủ"))+
       button("speed","Giọng · "+speedNames[speeds.indexOf(rate())])+button("reload","↻ Làm mới","reload5")+'</header>'+
       (title?'<h1>'+esc(title)+'</h1>':"")+html+
@@ -122,10 +122,71 @@ const School=(()=>{
     const tiles=[["school","Học bài mới","Cùng cô khám phá"],["library","Học chủ đề",s.lessons.length+" bài đã gửi"],["review","Ôn tập hôm nay",s.due.length+" câu đến hạn"],["play","Trò chơi","Thử sức với Boss"],
       ["map","Bản đồ","Khám phá các môn"],["pet","Thú cưng","Chăm bạn nhỏ"],["wins","Thành tích",s.points+" điểm"],["prizes","Góc quà",s.gems+" kim cương"]];
     const newItem=lastSeen && currentLesson?.updatedAt===lastSeen&&!quizAnswered;
-    const last=newItem?currentLesson:resume?.lesson||currentLesson;
+    const last=newItem?currentLesson:resume?.lesson||(currentLesson?.bookNo&&quizAnswered?null:currentLesson);
     show("",'<section class="hero5"><div><small>HÔM NAY　 •　 '+Math.floor(s.focusSeconds/60)+' / '+s.goal+' phút</small><h1>Chào '+esc(name)+'!</h1>'+
       (last?'<p>'+esc(last.title)+'</p>'+button("resume",newItem?"Mở bài vừa gửi  →":"Tiếp tục học  →","go5"):
-      '<p>Mỗi lần thử là một lần tiến bộ.</p>'+button("school","Cùng học nào  →","go5"))+'</div>'+cloud+'</section><main>'+tiles.map(t=>tile(...t)).join("")+'</main>',newItem&&selected==="school"?"resume":selected);
+      '<p>Mỗi lần thử là một lần tiến bộ.</p>'+button("school","Cùng học nào  →","go5"))+button("books","Toán theo SGK","books6")+'</div>'+cloud+'</section><main>'+tiles.map(t=>tile(...t)).join("")+'</main>',newItem&&selected==="school"?"resume":selected);
+  }
+  const bookPlan=()=>MathBook.plan(journal().model(),get("math6",null));
+  let shelfVol=1,shelfChapter=1;
+  function shelf(vol,selected){
+    const p=bookPlan(),{list,resume,next,weak}=p;
+    const lead=resume?list[resume.no-1]:next;
+    const trouble=weak[0],work=trouble&&list[trouble.bookNo-1];
+    const last=list[Array.from(p.attempts.keys())[0]-1];
+    shelfVol=vol||lead.volume;
+    page="books";
+    const groups=list.filter(x=>x.volume===shelfVol).filter((x,i,a)=>!i||x.chapter!==a[i-1].chapter);
+    const daily=(id,tag,x,note)=>button(id,'<small>'+esc(tag)+'</small><b>'+esc(x)+'</b><span>'+esc(note)+'</span>',"day6");
+    const sub=x=>"Bài "+x.no+" · "+x.title;
+    const dailyList=daily("continue6",resume?"Học tiếp":"Bài hôm nay",sub(lead),"Tập "+lead.volume+" · Trang "+lead.page+
+      (resume?" · "+["Cô làm mẫu","Cùng làm","Tự làm"][resume.step]:""))+
+      (trouble?daily("retry6","Cần luyện · "+weak.length+" dạng",sub(work),
+        trouble.lastReview===false?"Ôn chưa đúng":trouble.reason==="timeout"?"Lần trước hết giờ":trouble.hinted?"Lần trước có gợi ý":"Thử lại với số liệu mới"):
+        last?daily("practice6","Luyện thêm",sub(last),"Thử sức với một ví dụ khác"):
+        daily("browse6","Chọn bài theo sách","Tìm đúng bài trên lớp","Chọn tập, chủ đề rồi chọn số bài"))+
+      daily("review","Ôn tập hôm nay",journal().model().due.length+" câu đến hạn","Tất cả các môn");
+    const tabs=[1,2].map(v=>button("vol"+v,"Tập "+v,v===shelfVol?"mine":"")).join("");
+    const chapters=groups.map(x=>{
+      const part=list.filter(y=>y.chapter===x.chapter);
+      return button("group"+x.chapter,'<small>Chủ đề '+x.chapter+' · '+part.filter(y=>p.done(y.no)).length+'/'+part.length+' bài</small>'+esc(x.group),"unit6");
+    }).join("");
+    show("",'<section class="shelf6"><div class="line6"><h1>Toán '+p.grade+' · Kết nối tri thức</h1><span>Hôm nay đã làm '+p.today+' câu Toán SGK</span></div>'+
+      '<div class="days6">'+dailyList+'</div><div class="line6">'+tabs+'<span>Bài tự soạn theo sách · Số trang theo bản in</span></div>'+
+      '<div class="units6">'+chapters+'</div></section>',selected||"continue6");
+  }
+  function chapter(ch,selected){
+    const p=bookPlan(),part=p.list.filter(x=>x.chapter===ch);
+    if(!part.length)return shelf();
+    page="chapter";shelfChapter=ch;shelfVol=part[0].volume;
+    const list=part.map(x=>{
+      const state=x.no===p.resume?.no?"Học tiếp":p.done(x.no)?"✓ Tự làm được":p.attempts.has(x.no)?"Luyện lại":"";
+      return button("read"+x.no,'<small>Bài '+x.no+' · Tr. '+x.page+(x.source?" · "+x.source:"")+'</small>'+esc(x.title)+(state?'<span>'+state+'</span>':""),"unit6");
+    }).join("");
+    const active=part.find(x=>x.no===p.resume?.no)||part.find(x=>!p.done(x.no))||part[0];
+    show("",'<section class="shelf6"><div class="line6">'+button("index6","‹ Tập "+shelfVol)+'<h1>'+esc(part[0].group)+'</h1></div>'+
+      '<div class="units6 list6">'+list+'</div><div class="line6">Toán '+p.grade+' · Chủ đề '+ch+'　 ·　'+
+      (shelfVol===1?"Bài tự soạn theo sách":"Bản mẫu đến trang "+(p.grade===1?54:61)+" · Phần sau tự soạn theo mục lục")+'</div></section>',selected||"read"+active.no);
+  }
+  function readBook(no,resume=true,skill){
+    const p=bookPlan(),mark=resume&&p.resume?.no===no?p.resume:null;
+    if(!p.list[no-1])return shelf();
+    if(mark&&currentLesson?.bookNo===no&&!quizAnswered&&currentLesson.profile===currentChildProfile){
+      fromHome=false;navMode=false;closeAllModals();return render();
+    }
+    const round=mark?mark.round:(p.attempts.get(no)||0);
+    begin(MathBook.make(currentChildProfile,no,round,mark?.skill||skill),mark?.step||0);
+  }
+  function bookBack(){
+    const n=currentLesson.bookNo;
+    chapter(bookPlan().list[n-1].chapter,"read"+n);
+  }
+  function bookNext(){
+    const l=currentLesson;
+    if(!quizAnswered||quizRevealTimer!==null||performance.now()<nextAllowedAt)return;
+    if(!bookPlan().done(l.bookNo))return readBook(l.bookNo,false,l.bookSkill);
+    if(l.bookNo===bookPlan().list.length)return shelf();
+    readBook(l.bookNo+1,false);
   }
   function catalog(){
     page="catalog";
@@ -166,13 +227,25 @@ const School=(()=>{
       preview();return;
     }
     if(id==="back")return home();
+    if(id==="books")return shelf();
+    if(id==="browse6")return shelf(shelfVol,"vol"+shelfVol);
+    if(id==="index6")return shelf(shelfVol,"group"+shelfChapter);
+    if(id==="vol1"||id==="vol2")return shelf(+id.slice(-1),id);
+    if(/^group[0-9]+$/.test(id))return chapter(+id.slice(5));
+    if(/^read[0-9]+$/.test(id))return readBook(+id.slice(4));
+    if(id==="continue6"||id==="retry6"||id==="practice6"){
+      const p=bookPlan();
+      if(id==="retry6"&&p.weak.length)return readBook(p.weak[0].bookNo,false,p.weak[0].bookSkill);
+      if(id==="practice6")return readBook(Array.from(p.attempts.keys())[0]||p.resume?.no||p.next.no,false);
+      return readBook(p.resume?.no||p.next.no);
+    }
     if(Object.keys(Study.profiles).includes(id)){
       if(id!==currentChildProfile){flushTime();lastSeen=0;setChildProfile(id);}
       home(id);return;
     }
     if(id==="resume"){
       if(lastSeen && currentLesson?.updatedAt===lastSeen){lastSeen=0;closeAllModals();return render();}
-      if(currentLesson&&!quizAnswered){closeAllModals();return render();}
+      if(currentLesson&&!quizAnswered&&(!currentLesson.bookNo||!get("bookmark",null)?.lesson)){closeAllModals();return render();}
       const mark=get("bookmark",null);
       if(mark?.lesson)return begin(mark.lesson,mark.index);
       return begin(currentLesson);
@@ -194,6 +267,8 @@ const School=(()=>{
   box.onclick=e=>{const b=e.target.closest("button[data-do]");if(b&&getOpenModal()===box)choose(b.dataset.do);};
   function keyHome(c){
     if([27,8,10009].includes(c)){
+      if(page==="chapter")return shelf(shelfVol,"group"+shelfChapter);
+      if(page==="books")return home("books");
       if(page!=="home")return home();
       if(currentLesson){closeAllModals();render();}
       return;
@@ -206,7 +281,12 @@ const School=(()=>{
   function leaving(modal){
     if(modal===box)box.querySelectorAll(".sel5").forEach(el=>el.classList.remove("sel5"));
     if(modal&&modal!==box&&fromHome){
-      queueMicrotask(()=>{if(fromHome&&!getOpenModal())home();});
+      queueMicrotask(()=>{
+        if(fromHome&&!getOpenModal()){
+          fromHome=false;
+          if(page==="books")shelf(shelfVol,"review");else home();
+        }
+      });
     }
   }
   function received(item){
@@ -223,6 +303,11 @@ const School=(()=>{
     return false;
   }
   function refresh(){
+    if(getOpenModal()===box&&(page==="books"||page==="chapter")){
+      const sel=box.querySelector(".sel5")?.dataset.do;
+      if(page==="books")shelf(shelfVol,sel);else chapter(shelfChapter,sel);
+      return;
+    }
     if(getOpenModal()===box && page==="home"){
       const selected=box.querySelector(".sel5")?.dataset.do;
       home(selected);
@@ -230,11 +315,15 @@ const School=(()=>{
   }
   function remember(){
     if(!currentLesson||quizAnswered||getOpenModal()===box)return;
+    if(currentLesson.bookNo){
+      save("math6",{no:currentLesson.bookNo,skill:currentLesson.bookSkill,step:currentIndex,round:currentLesson.round});
+      return;
+    }
     save("bookmark",{lesson:currentLesson,index:currentIndex,cloud:lastUpdatedAt});
   }
   function finish(){
     tick(true);active=false;
-    save("bookmark",null);lastSeen=0;
+    save(currentLesson?.bookNo?"math6":"bookmark",null);lastSeen=0;
   }
   function rate(){
     const adapt=get("speed",null)===null && currentLesson?.course && Study.guidance(journal().model(),currentLesson.subject).slow;
@@ -254,7 +343,7 @@ const School=(()=>{
   }
   function changeStep(delta){
     resetHintLadder();
-    if(currentIndex+delta<0)return home();
+    if(currentIndex+delta<0)return currentLesson.bookNo?bookBack():home();
     if(currentIndex+delta>=currentLesson.steps.length&&!currentLesson.quiz){finish();return home();}
     currentIndex+=delta;render();
   }
@@ -336,7 +425,7 @@ const School=(()=>{
   });
   function setup(isQuiz){
     if(!getOpenModal())fromHome=false;
-    if(isQuiz)document.body.classList.remove("guided5");
+    document.body.classList.toggle("book6",!!currentLesson?.bookNo);
     if(isQuiz||!currentLesson?.steps?.[currentIndex]?.guided){part=null;control=null;}
     document.body.classList.toggle("guided5",!isQuiz&&!!currentLesson?.steps?.[currentIndex]?.guided);
     document.body.classList.toggle("testing5",!!isQuiz);
@@ -347,6 +436,7 @@ const School=(()=>{
   function again(){
     if(!quizAnswered||quizRevealTimer!==null)return;
     const l=currentLesson;
+    if(l.bookNo)return bookNext();
     if(l.course)return begin(Courses.make(l.course,journal().model(),l.round+1));
     const alt=Study.quizCopy(l.steps.find(x=>x.practice)?.practice);
     if(alt&&!l.isExtra)return begin({...l,quiz:alt,isExtra:true,steps:[],title:l.title+" • Luyện thêm"});
@@ -392,8 +482,9 @@ const School=(()=>{
   function remote(c){
     touch();
     if(getOpenModal())return false;
-    if([8,27,10009].includes(c)&&!navMode){home();return true;}
+    if([8,27,10009].includes(c)&&!navMode){if(currentLesson?.bookNo)bookBack();else home();return true;}
     if(navMode)return false;
+    if(currentLesson?.bookNo&&quizAnswered&&c>=37&&c<=40)return true;
     if(part){
       if(c===72||c===406){act("help");return true;}
       if(c===13||c>=37&&c<=40){move(stage,c);return true;}
