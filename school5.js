@@ -4,8 +4,16 @@ const School=(()=>{
   const key=k=>"cogiaotv5_"+currentChildProfile+"_"+k;
   const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(key(k)))??f;}catch(_){return f;}};
   const save=(k,v)=>{try{localStorage.setItem(key(k),JSON.stringify(v));}catch(_){}};
-  const speeds=[.8,1,1.15],speedNames=["Chậm","Vừa","Nhanh"];
+  const speeds=[.72,1,1.32],speedNames=["Chậm","Vừa","Nhanh"];
   const speed=()=>speeds[get("speed",1)]||1;
+  const tvDefault=/Tizen|Smart[ -]?TV|SMART-TV|Web0S|WebOS|HbbTV|Android TV|SamsungBrowser.*TV/i.test(navigator.userAgent)
+    || !window.CSS || !CSS.supports || !CSS.supports("inset","0");
+  function tvGuard(){
+    try{const value=localStorage.getItem("cogiaotv_voice_guard");return value===null?tvDefault:value==="1";}catch(_){return tvDefault;}
+  }
+  function preview(){
+    speakWithLang("","vi",null,[{q:"Một, hai, ba.",tl:"vi"},{q:"Cô và con cùng học nhé!",tl:"vi"}]);
+  }
   const pageStart=Date.now();
   let page="",fromHome=false,lastSeen=0,part=null,control=null;
   let active=false,lastTick=performance.now(),used=0,lastInput=performance.now();
@@ -69,11 +77,11 @@ const School=(()=>{
   function show(title,html,selected){
     if(getOpenModal()!==box)showModal(box);
     const s=journal().model();
-    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0</small></b>'+
+    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.1</small></b>'+
       (page==="home"?Object.keys(Study.profiles).map(pid=>button(pid,esc(Study.display(Study.open(pid).model())),s.pid===pid?"mine":"")).join(""):button("back","‹ Trang chủ"))+
-      button("speed","Giọng · "+speedNames[get("speed",1)])+'</header>'+
+      button("speed","Giọng · "+speedNames[speeds.indexOf(rate())])+button("reload","↻ Làm mới","reload5")+'</header>'+
       (title?'<h1>'+esc(title)+'</h1>':"")+html+
-      '<footer><span>◀ ▲ ▼ ▶ Di chuyển　 OK Chọn　 ↶ Quay lại</span><span id="state5">'+esc(journal().status())+'</span></footer></div>';
+      '<footer><span>◀ ▲ ▼ ▶ Di chuyển　 OK Chọn　 ↶ Quay lại</span>'+button("guard","Đệm đầu câu · "+(tvGuard()?"Bật":"Tắt"))+'<span id="state5">'+esc(journal().status())+'</span></footer></div>';
     box.scrollTop=0;
     focus(box.querySelector('[data-do="'+selected+'"]')||box.querySelector("button"));
   }
@@ -108,10 +116,16 @@ const School=(()=>{
   }
   function choose(id){
     touch();
+    if(id==="reload")return forceReloadTV();
+    if(id==="guard"){
+      try{localStorage.setItem("cogiaotv_voice_guard",tvGuard()?"0":"1");}catch(_){}
+      box.querySelector('[data-do="guard"]').textContent="Đệm đầu câu · "+(tvGuard()?"Bật":"Tắt");
+      preview();return;
+    }
     if(id==="speed"){
-      save("speed",(get("speed",1)+1)%3);
+      save("speed",(speeds.indexOf(rate())+1)%3);
       box.querySelector('[data-do="speed"]').textContent="Giọng · "+speedNames[get("speed",1)];
-      speak("Cô sẽ đọc "+speedNames[get("speed",1)].toLowerCase()+" nhé.");return;
+      preview();return;
     }
     if(id==="back")return home();
     if(Object.keys(Study.profiles).includes(id)){
@@ -146,6 +160,9 @@ const School=(()=>{
       if(currentLesson){closeAllModals();render();}
       return;
     }
+    const sel=box.querySelector(".sel5");
+    if(c===38 && sel?.closest("header"))return focus(box.querySelector('[data-do="reload"]'));
+    if(c===38 && sel?.closest(".hero5"))return focus(box.querySelector('[data-do="reload"]'));
     move(box,c);
   }
   function leaving(modal){
@@ -183,7 +200,7 @@ const School=(()=>{
   }
   function rate(){
     const adapt=get("speed",null)===null && currentLesson?.course && Study.guidance(journal().model(),currentLesson.subject).slow;
-    return adapt ? .8 : speed();
+    return adapt ? speeds[0] : speed();
   }
   function clearSpoken(){
     document.querySelectorAll(".reading5").forEach(el=>el.classList.remove("reading5"));
@@ -346,5 +363,5 @@ const School=(()=>{
     if(quizAnswered&&quizRevealTimer===null&&c===13){if(performance.now()>=nextAllowedAt)again();return true;}
     return false;
   }
-  return {home,refresh,leaving,received,keyHome,remote,setup,lesson,finish,rate,clearSpoken,highlight,touch,switchChild,begin,again};
+  return {tvGuard,home,refresh,leaving,received,keyHome,remote,setup,lesson,finish,rate,clearSpoken,highlight,touch,switchChild,begin,again};
 })();

@@ -98,3 +98,14 @@ body.guided5,body.testing5{background:linear-gradient(130deg,#0c2946,#123a55);pa
 body.guided5 .stage .scene5>svg{width:95%}
 #stage .tip5{max-height:none}
 #stage .timer-bar{flex-wrap:wrap}
+
+#school header>b{white-space:nowrap;flex-shrink:0}
+#school header button{max-width:19vw;flex:none;font-size:1.34vw;margin-left:.35vw}
+#school header .reload5{background:#154da5;color:#fff}
+#school footer button{font-size:1.15vw;color:#204677;padding:.45em 1em}
+#school footer{padding:.35vw}
+#school .deck5{gap:2.55vh}
+#school .tile5 span{min-width:0;overflow-wrap:anywhere}
+#school .tile5 i{margin-right:.4vw}
+#school main{grid-template-columns:repeat(4,minmax(0,1fr))}
+#school main.catalog5,#school main.wins5{grid-template-columns:repeat(3,minmax(0,1fr))}

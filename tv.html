@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 5.0</title>
+  <title>Cô Giáo TV 5.0.1</title>
   <script src="progress-v4.js?v=5.0"></script>
   <style>
     * { box-sizing: border-box; }
@@ -568,7 +568,7 @@
       transform: scale(1.03);
     }
 
-    /* Cô Giáo TV 5.0 */
+    /* Cô Giáo TV 5.0.1 */
     body{padding:70px 3vw 22px;background:radial-gradient(ellipse at 30% 15%,#204866,#101e36 68%)}
     #tv-top-bar{width:max-content;max-width:98vw;gap:5px;padding:5px 8px}
     .tv-nav-btn{padding:6px .75vw;font-size:clamp(12px,1.2vw,18px)}
@@ -661,7 +661,11 @@ window.onerror = function(msg, url, line) {
   d.innerText = "LOI JS (dong " + line + "): " + msg;
 };
 </script>
-  <link rel="stylesheet" href="school5.css?v=5.0">
+  <link rel="stylesheet" href="school5.css?v=5.0.1">
+  <style>
+    /* TV browsers that ignore CSS inset still need all four viewport edges. */
+    #school, #club { top:0; right:0; bottom:0; left:0; }
+  </style>
 </head>
 <body>
   <div id="school" role="dialog" aria-label="Góc học của con" style="display:none"></div>
@@ -675,7 +679,7 @@ window.onerror = function(msg, url, line) {
     <button class="tv-nav-btn" id="nav-rv" onclick="openSmartReview()">🧠 Ôn tập</button>
     <button class="tv-nav-btn" id="nav-wb" onclick="openWorldMap()">🗺️ Bản đồ</button>
     <button class="tv-nav-btn" id="nav-club" onclick="Club.open()">🌤 Đảo Mây 5.0</button>
-    <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><button class="tv-nav-btn" id="nav-reload" onclick="location.reload(true)">🔄 Làm mới</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
+    <button class="tv-nav-btn" id="nav-hint" onclick="nextHintTier()">💡 Gợi ý</button><button class="tv-nav-btn" id="nav-reload" onclick="forceReloadTV()">🔄 Làm mới</button><span id="nav-hint-key" style="font-size:12px;color:#94a3b8;margin-left:4px;">(▼ Menu)</span>
   </div>
 
 
@@ -968,20 +972,18 @@ window.onerror = function(msg, url, line) {
     }
 
   
+    let reloadingTV=false;
     function forceReloadTV() {
+      if(reloadingTV)return;
+      reloadingTV=true;
       stopVoice();
-      const toast = document.getElementById("cache-toast");
-      if (toast) toast.style.display = "block";
-      try {
-        if (window.caches) {
-          caches.keys().then(keys => keys.forEach(k => caches.delete(k)));
-        }
-      } catch (e) {}
-      setTimeout(() => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("v", Date.now());
-        window.location.replace(url.toString());
-      }, 900);
+      document.getElementById("cache-toast").style.display="block";
+      // Keep the journal, pending writes and caches of other GitHub Pages apps.
+      setTimeout(()=>{
+        const url=new URL(location.href);
+        url.searchParams.set("v",String(Date.now()));
+        location.replace(url.toString());
+      },350);
     }
     function handleLessonKey(c, isQuiz) {
       const steps = currentLesson.steps || [];
@@ -1207,7 +1209,7 @@ window.onerror = function(msg, url, line) {
 
     function releaseAudio(a) {
       if (!a) return;
-      a.onplaying = a.oncanplay = a.onended = a.onerror = a.ontimeupdate = null;
+      a.onloadedmetadata = a.onratechange = a.onplaying = a.oncanplay = a.onended = a.onerror = a.ontimeupdate = null;
       a.pause();
       a.removeAttribute("src");
       a.load();
@@ -1242,26 +1244,70 @@ window.onerror = function(msg, url, line) {
       return parts;
     }
 
+    // Some TVs expose playbackRate but keep the media clock at 1x.
+    // Recheck the actual media clock and pace groups between requests if needed.
+    let fixedTvRate=false;
+    function phraseQueue(source,rate){
+      const out=[];
+      for(const item of source){
+        const words=item.q.split(/\s+/);
+        const limit=rate<1?5:9;
+        const slowGroups=fixedTvRate && rate<=1 && words.length>limit+1;
+        if(!slowGroups){out.push(item);continue;}
+        let i=0;
+        while(i<words.length){
+          let end=Math.min(i+limit,words.length);
+          if(words.length-end===1)end++;
+          if(end<words.length){
+            for(let k=end;k>i+2;k--){
+              if(/[.!?,;:]$/.test(words[k-1])){end=k;break;}
+            }
+          }
+          out.push({...item,q:words.slice(i,end).join(" "),gap:end===words.length?item.gap:0,continuation:i>0});
+          i=end;
+        }
+      }
+      return out;
+    }
     function speakWithLang(text, lang, englishAfter, lines) {
       stopVoice();
       if (document.hidden) return;
-      const queue = voiceChunks(text).map(q => ({q, tl:lang==="en" ? "en" : "vi"}));
+      let queue = voiceChunks(text).map(q => ({q, tl:lang==="en" ? "en" : "vi"}));
       for (const q of voiceChunks(englishAfter)) queue.push({q,tl:"en"});
       if(lines)lines.forEach((line,i)=>{
         const pieces=voiceChunks(line.q);
         pieces.forEach((q,k)=>queue.push({q,tl:line.tl,cue:i,gap:k===pieces.length-1?line.gap:0}));
       });
       if (!queue.length) return;
+      const tempo=School.rate(),guard=School.tvGuard();
+      queue=phraseQueue(queue,tempo);
+      const pause=tempo<1?540:tempo>1?0:210;
       const job = activeVoice = {timer:null, audio:null, wake:null, lastEnd:-Infinity};
       const status = document.getElementById("voiceStatus");
 
       function playNext() {
         if (activeVoice !== job) return;
-        const {q,tl,cue,gap} = queue.shift();
+        const {q,tl,cue,gap,continuation} = queue.shift();
+        // A separate wake file cannot protect the first syllable if the TV
+        // resets its audio path on every source change. Keep this lead-in
+        // in the very same request as the words it protects.
+        const cold=performance.now()-job.lastEnd>=650;
+        const prefix=guard&&!continuation&&(cold||q.split(/\s+/).length>1)
+          ?(tl==="en"?"Listen. ":"Con nghe nhé. "):"";
         status.textContent = tl==="en" && currentLesson?.steps?.[currentIndex]?.listening ? "🔊 Nghe và chọn hình" : "🔊 " + tl.toUpperCase() + ": " + q.slice(0,22) + "…";
-        const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(q);
+        const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(prefix+q);
         const a = job.audio = new Audio(url);
         const current = () => activeVoice === job && job.audio === a;
+        let corrections=0,started=null;
+        function applyRate(){
+          if(!current())return;
+          try{if(a.defaultPlaybackRate!==tempo)a.defaultPlaybackRate=tempo;}catch(_){}
+          try{if(a.playbackRate!==tempo)a.playbackRate=tempo;}catch(_){}
+          if(tempo!==1&&Math.abs(a.playbackRate-tempo)>.08)fixedTvRate=true;
+        }
+        a.onloadedmetadata=applyRate;
+        a.onratechange=()=>{if(a.playbackRate!==tempo&&corrections++<3)applyRate();};
+        applyRate();
         function later(fn,ms) {
           clearTimeout(job.timer);
           job.timer = setTimeout(() => { if (current()) fn(); },ms);
@@ -1272,14 +1318,24 @@ window.onerror = function(msg, url, line) {
         function playVoice() {
           if (!current()) return;
           releaseAudio(job.wake);
-          if(cue!==undefined)a.onplaying=()=>{if(current())School.highlight(cue);};
-          try{a.playbackRate=School.rate();}catch(_){}
+          a.onplaying=()=>{
+            if(!current())return;
+            applyRate();
+            started={time:performance.now(),position:a.currentTime};
+            if(cue!==undefined)School.highlight(cue);
+          };
+          applyRate();
           job.wake = null;
           // Chỉ dừng khi thực sự kẹt, không tự đoán thời lượng từ số ký tự.
           let position = 0;
           a.ontimeupdate = () => {
             if (current() && a.currentTime > position) {
               position = a.currentTime;
+              if(started && tempo!==1 && performance.now()-started.time>950){
+                const observed=1000*(position-started.position)/(performance.now()-started.time);
+                if(Math.abs(observed-1)<.07)fixedTvRate=true;
+                if(Math.abs(observed-tempo)<.06)fixedTvRate=false;
+              }
               later(failed,15000);
             }
           };
@@ -1290,7 +1346,8 @@ window.onerror = function(msg, url, line) {
             releaseAudio(a);
             if (!queue.length) return stopVoice("🔊 Đã đọc xong");
             job.lastEnd = performance.now();
-            job.timer = setTimeout(playNext,gap||(queue[0].tl === tl ? 0 : 400));
+            const between=guard||fixedTvRate||tempo!==1?pause:0;
+            job.timer = setTimeout(playNext,Math.max(between,gap||(queue[0].tl===tl?0:400)));
           };
           later(failed,15000);
           try {
@@ -1376,7 +1433,7 @@ window.onerror = function(msg, url, line) {
     }
 
   </script>
-  <div id="cache-toast">✅ Đã xóa cache! Đang tải bản mới...</div>
+  <div id="cache-toast">Đang tải lại Cô Giáo TV…</div>
 
   <script>
     function updateProfileUI() {
@@ -1974,13 +2031,13 @@ window.onerror = function(msg, url, line) {
 
     var remoteKeys = {
       ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40,
-      Enter: 13, OK: 13, Escape: 27, Backspace: 8, BrowserBack: 10009,
+      Enter: 13, OK: 13, Select: 13, Return: 10009, GoBack: 10009, Back: 10009, Escape: 27, Backspace: 8, BrowserBack: 10009,
       m: 77, M: 77, ColorF0Red: 403, h: 72, H: 72, ColorF3Blue: 406, "0": 48
     };
 
     // Chọn duy nhất một nơi nhận phím, kể cả khi click() vừa mở hoặc đóng hộp.
     window.addEventListener("keydown", function(e) {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (reloadingTV || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
       var c = remoteKeys[e.key] || e.keyCode || e.which;
       if (![8, 13, 27, 37, 38, 39, 40, 48, 72, 77, 403, 406, 10009].includes(c)) return;
       var modal = getOpenModal();
@@ -2023,6 +2080,6 @@ window.onerror = function(msg, url, line) {
 
   <script src="club-v4.js?v=5.0"></script>
   <script src="courses.js?v=5.0"></script>
-  <script src="school5.js?v=5.0"></script>
+  <script src="school5.js?v=5.0.1"></script>
 </body>
 </html>
