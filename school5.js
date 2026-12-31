@@ -8,11 +8,20 @@ const School=(()=>{
   const speed=()=>speeds[get("speed",1)]||1;
   const tvDefault=/Tizen|Smart[ -]?TV|SMART-TV|Web0S|WebOS|HbbTV|Android TV|SamsungBrowser.*TV/i.test(navigator.userAgent)
     || !window.CSS || !CSS.supports || !CSS.supports("inset","0");
-  function tvGuard(){
-    try{const value=localStorage.getItem("cogiaotv_voice_guard");return value===null?tvDefault:value==="1";}catch(_){return tvDefault;}
-  }
-  function skipWake(){
-    try{return localStorage.getItem("cogiaotv_voice_guard")==="0";}catch(_){return false;}
+  const padKey="cogiaotv_voice_guard";
+  let setting=null;
+  try{setting=localStorage.getItem(padKey);}catch(_){}
+  const tvGuard=()=>setting===null?tvDefault:setting!=="0";
+  const skipWake=()=>setting==="0";
+  const padMs=()=>setting==="long"?1400:900;
+  const padLabel=()=>"Đệm · "+(tvGuard()?(padMs()===1400?"1,4 s":"0,9 s"):"Tắt");
+  function testSpeaker(){
+    const hint=$("testVoice");
+    if(!hint)return;
+    const sample="Bảy quả táo. Chín quả cam.";
+    hint.textContent=sample;
+    speakWithLang("","vi",null,[{q:"Bảy quả táo.",tl:"vi"},{q:"Chín quả cam.",tl:"vi"}],
+      mode=>{hint.textContent=sample+" • "+mode;});
   }
   function preview(){
     speakWithLang("","vi",null,[{q:"Một, hai, ba.",tl:"vi"},{q:"Cô và con cùng học nhé!",tl:"vi"}]);
@@ -93,11 +102,11 @@ const School=(()=>{
     if(getOpenModal()!==box)showModal(box);
     const s=journal().model();
     positions=null;
-    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.2</small></b>'+
+    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.3</small></b>'+
       (page==="home"?Object.keys(Study.profiles).map(pid=>button(pid,esc(Study.display(Study.open(pid).model())),s.pid===pid?"mine":"")).join(""):button("back","‹ Trang chủ"))+
       button("speed","Giọng · "+speedNames[speeds.indexOf(rate())])+button("reload","↻ Làm mới","reload5")+'</header>'+
       (title?'<h1>'+esc(title)+'</h1>':"")+html+
-      '<footer><span>◀ ▲ ▼ ▶ Di chuyển　 OK Chọn　 ↶ Quay lại</span>'+button("guard","Đệm êm · "+(tvGuard()?"Bật":"Tắt"))+'<span id="state5">'+esc(journal().status())+'</span></footer></div>';
+      '<footer><span id="testVoice">◀ ▲ ▼ ▶ Di chuyển　 OK Chọn　 ↶ Quay lại</span>'+button("guard",padLabel())+button("soundcheck","Thử loa")+'<span id="state5">'+esc(journal().status())+'</span></footer></div>';
     box.scrollTop=0;measureDeck();
     focus(box.querySelector('[data-do="'+selected+'"]')||box.querySelector("button"));
   }
@@ -134,10 +143,12 @@ const School=(()=>{
     touch();
     positions=null;
     if(id==="reload")return forceReloadTV();
+    if(id==="soundcheck")return testSpeaker();
     if(id==="guard"){
-      try{localStorage.setItem("cogiaotv_voice_guard",tvGuard()?"0":"1");}catch(_){}
-      box.querySelector('[data-do="guard"]').textContent="Đệm êm · "+(tvGuard()?"Bật":"Tắt");
-      preview();return;
+      setting=!tvGuard()?"1":padMs()===900?"long":"0";
+      try{localStorage.setItem(padKey,setting);}catch(_){}
+      box.querySelector('[data-do="guard"]').textContent=padLabel();
+      return testSpeaker();
     }
     if(id==="speed"){
       save("speed",(speeds.indexOf(rate())+1)%3);
@@ -380,5 +391,5 @@ const School=(()=>{
     if(quizAnswered&&quizRevealTimer===null&&c===13){if(performance.now()>=nextAllowedAt)again();return true;}
     return false;
   }
-  return {skipWake,tvGuard,home,refresh,leaving,received,keyHome,remote,setup,lesson,finish,rate,clearSpoken,highlight,touch,switchChild,begin,again};
+  return {padMs,skipWake,tvGuard,home,refresh,leaving,received,keyHome,remote,setup,lesson,finish,rate,clearSpoken,highlight,touch,switchChild,begin,again};
 })();
