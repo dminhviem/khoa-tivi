@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 5.0.4</title>
-  <script src="progress-v4.js?v=5.0.4"></script>
+  <title>Cô Giáo TV 5.0.5</title>
+  <script src="progress-v4.js?v=5.0.5"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -568,7 +568,7 @@
       transform: scale(1.03);
     }
 
-    /* Cô Giáo TV 5.0.4 */
+    /* Cô Giáo TV 5.0.5 */
     body{padding:70px 3vw 22px;background:radial-gradient(ellipse at 30% 15%,#204866,#101e36 68%)}
     #tv-top-bar{width:max-content;max-width:98vw;gap:5px;padding:5px 8px}
     .tv-nav-btn{padding:6px .75vw;font-size:clamp(12px,1.2vw,18px)}
@@ -661,7 +661,7 @@ window.onerror = function(msg, url, line) {
   d.innerText = "LOI JS (dong " + line + "): " + msg;
 };
 </script>
-  <link rel="stylesheet" href="school5.css?v=5.0.4">
+  <link rel="stylesheet" href="school5.css?v=5.0.5">
   <style>
     /* TV browsers that ignore CSS inset still need all four viewport edges. */
     #school, #club { top:0; right:0; bottom:0; left:0; }
@@ -1303,6 +1303,10 @@ window.onerror = function(msg, url, line) {
       activeVoice = null;
       if(job.cancelLocal)job.cancelLocal();
       if(job.download)job.download.abort();
+      if(job.next){
+        releaseAudio(job.next.audio);
+        job.next=null;
+      }
       speakerWarmth.finish();
       clearTimeout(job.timer);
       releaseAudio(job.wake);
@@ -1357,15 +1361,16 @@ window.onerror = function(msg, url, line) {
     // Opt-in synthesis. One audio buffer holds the wake-up and every syllable,
     // even across language changes. A late worker reply cannot restart a stopped job.
     const LocalVoice=(()=>{
-      const key="cogiaotv_voice_local";
+      // Start 5.0.5 with Google, then remember any explicit switch on this TV.
+      const key="cogiaotv_voice_engine";
       let enabled=false,worker=null,ready=false,pending=null,seq=0;
-      try{enabled=localStorage.getItem(key)==="1";}catch(_){}
+      try{enabled=localStorage.getItem(key)==="local";}catch(_){}
       function reset(){
         if(worker)worker.terminate();
         worker=null;ready=false;
       }
       function remember(on){
-        try{localStorage.setItem(key,on?"1":"0");}catch(_){}
+        try{localStorage.setItem(key,on?"local":"google");}catch(_){}
       }
       function toggle(){
         stopVoice();
@@ -1373,7 +1378,7 @@ window.onerror = function(msg, url, line) {
         if(!enabled){reset();remember(false);}
       }
       function startWorker(){
-        const current=worker=new Worker("voice505.js?v=5.0.4");
+        const current=worker=new Worker("voice505.js?v=5.0.5");
         current.onerror=()=>{
           if(current!==worker)return;
           reset();
@@ -1482,19 +1487,48 @@ window.onerror = function(msg, url, line) {
       const job = activeVoice = {timer:null, audio:null, wake:null, lastEnd:-Infinity};
       const status = document.getElementById("voiceStatus");
 
+      // Prepare at most one clip ahead. Only playNext may start it, after the
+      // current clip ends and its teaching pause has elapsed.
+      function prepareClip({q,tl}){
+        const url="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+tl+"&q="+encodeURIComponent(q);
+        const clip=job.next={url,audio:null,file:null,loading:null};
+        function attach(file){
+          if(activeVoice!==job || job.next!==clip){
+            if(file)URL.revokeObjectURL(file.src);
+            return;
+          }
+          try{
+            clip.audio=new Audio(file?file.src:url);
+            clip.file=file;
+            clip.audio.preload="auto";
+          }catch(_){
+            // Some TVs can only allocate one media element at a time.
+            if(clip.audio)releaseAudio(clip.audio);
+            else if(file)URL.revokeObjectURL(file.src);
+            clip.audio=clip.file=null;
+          }
+        }
+        if(guard)clip.loading=paddedSpeech(job,url,delay,tempo).then(attach);
+        else attach(null);
+        return clip;
+      }
       async function playNext() {
         if (activeVoice !== job) return;
-        const {q,tl,cue,gap}=queue.shift();
+        const item=queue.shift(),{q,tl,cue,gap}=item;
         status.textContent = tl==="en" && currentLesson?.steps?.[currentIndex]?.listening ? "🔊 Nghe và chọn hình" : "🔊 " + tl.toUpperCase() + ": " + q.slice(0,22) + "…";
-        const url = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=" + tl + "&q=" + encodeURIComponent(q);
-        const padded=guard?await paddedSpeech(job,url,delay,tempo):null;
-        if(activeVoice!==job){
-          if(padded)URL.revokeObjectURL(padded.src);
-          return;
+        const clip=job.next||prepareClip(item);
+        if(clip.loading)await clip.loading;
+        if(activeVoice!==job || job.next!==clip)return;
+        job.next=null;
+        if(clip.audio && !clip.audio.error)playSource(clip.file,clip.audio);
+        else{
+          releaseAudio(clip.audio);
+          playSource(null);
         }
-        playSource(padded);
-        function playSource(file){
-          const a=job.audio=new Audio(file?file.src:url);
+        function playSource(file,loaded){
+          let a=loaded;
+          try{if(!a)a=new Audio(clip.url);job.audio=a;}
+          catch(_){report("Không phát được");stopVoice("🔇 Không phát được giọng đọc.");return;}
           let cueShown=false;
           function showCue(){
             if(!cueShown && current() && cue!==undefined && (!file||a.currentTime>=file.lead)){
@@ -1534,6 +1568,7 @@ window.onerror = function(msg, url, line) {
               applyRate();
               started={time:performance.now(),position:a.currentTime};
               showCue();
+              if(queue.length && !job.next)prepareClip(queue[0]);
             };
             applyRate();
             job.wake = null;
@@ -1571,7 +1606,7 @@ window.onerror = function(msg, url, line) {
           function primeStream(){
             let seeking=false,begun=false,settled=false;
             const reset=()=>{
-              a.onseeked=a.onplaying=a.onended=null;
+              a.onseeked=a.onplaying=a.onended=a.ontimeupdate=null;
               a.loop=false;
             };
             function fallback(){
@@ -1580,7 +1615,7 @@ window.onerror = function(msg, url, line) {
               a.pause();
               try{a.load();}catch(_){}
               unmute();
-              report("Trực tiếp · thử Đọc liền");
+              report(seeking?"Trực tiếp · lỗi tua":"Trực tiếp · lỗi đệm");
               playVoice();
             }
             function unmute(){
@@ -1594,30 +1629,53 @@ window.onerror = function(msg, url, line) {
               // dispatch seeked after the first syllable has already advanced.
               a.pause();
               a.loop=false;
-              a.onseeked=()=>{
-                if(!current()||settled||a.seeking)return;
-                if(a.currentTime>.12)return fallback();
-                settled=true;reset();
-                report("Tua đầu");
-                unmute();
-                playVoice();
-              };
-              later(fallback,1300);
+              // A TV can land at zero without dispatching seeked. Verify
+              // the actual playhead before unmuting, even on a late event.
+              const until=performance.now()+1300;
+              function checkHead(){
+                if(settled||!current())return;
+                if(!a.seeking && a.readyState>=2 && a.currentTime>=0 && a.currentTime<=.012){
+                  settled=true;reset();
+                  report("Tua đầu");
+                  unmute();
+                  playVoice();
+                  return;
+                }
+                if(performance.now()>=until)return fallback();
+                later(checkHead,25);
+              }
+              a.onseeked=checkHead;
+              later(checkHead,25);
               try{a.currentTime=0;}catch(_){fallback();}
+            }
+            function began(){
+              if(!current()||begun||settled)return;
+              begun=true;
+              // Under load the audio clock can lag behind wall time. Count
+              // actual rendered time too, with a bounded wait for stalled TVs.
+              const ctx=speakerWarmth.context();
+              const start=ctx&&ctx.state==="running"?ctx.currentTime:null;
+              const deadline=performance.now()+delay+1200;
+              function warmed(){
+                if(start!==null && ctx.state==="running" && performance.now()<deadline){
+                  const left=delay-1000*(ctx.currentTime-start);
+                  if(left>8)return later(warmed,Math.min(100,Math.ceil(left)));
+                }
+                rewind();
+              }
+              later(warmed,delay);
             }
             try{
               a.muted=true;
-              if(!a.muted)return fallback();
               try{a.volume=0;}catch(_){}
+              if(!a.muted && a.volume!==0)return fallback();
               a.loop=true;
-              a.onplaying=()=>{
-                if(!current()||begun||settled)return;
-                begun=true;later(rewind,delay);
-              };
+              a.onplaying=began;
+              a.ontimeupdate=()=>{if(a.currentTime>0)began();};
               a.onended=()=>{if(!begun)fallback();};
               later(fallback,4500);
               const p=a.play();
-              if(p&&p.catch)p.catch(fallback);
+              if(p&&p.catch)p.catch(()=>{if(!begun)fallback();});
             }catch(_){fallback();}
           }
           let prepared = false;
@@ -2371,6 +2429,6 @@ window.onerror = function(msg, url, line) {
 
   <script src="club-v4.js?v=5.0"></script>
   <script src="courses.js?v=5.0"></script>
-  <script src="school5.js?v=5.0.4"></script>
+  <script src="school5.js?v=5.0.5"></script>
 </body>
 </html>

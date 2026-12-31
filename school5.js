@@ -15,7 +15,7 @@ const School=(()=>{
   const skipWake=()=>setting==="0";
   const padMs=()=>setting==="long"?1400:900;
   const padLabel=()=>"Đệm · "+(tvGuard()?(padMs()===1400?"1,4 s":"0,9 s"):"Tắt");
-  const localLabel=()=>LocalVoice.enabled()?"Đọc liền · Bật":"Đọc liền · Tắt";
+  const localLabel=()=>LocalVoice.enabled()?"Đọc liền · Máy":"Giọng Google";
   function testSpeaker(){
     const hint=$("testVoice");
     if(!hint)return;
@@ -107,7 +107,7 @@ const School=(()=>{
     if(getOpenModal()!==box)showModal(box);
     const s=journal().model();
     positions=null;
-    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.4</small></b>'+
+    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.5</small></b>'+
       (page==="home"?Object.keys(Study.profiles).map(pid=>button(pid,esc(Study.display(Study.open(pid).model())),s.pid===pid?"mine":"")).join(""):button("back","‹ Trang chủ"))+
       button("speed","Giọng · "+speedNames[speeds.indexOf(rate())])+button("reload","↻ Làm mới","reload5")+'</header>'+
       (title?'<h1>'+esc(title)+'</h1>':"")+html+
