@@ -24,7 +24,7 @@ const School=(()=>{
     speakWithLang("","vi",null,[{q:"Bảy quả táo.",tl:"vi"},{q:"Chín quả cam.",tl:"vi"}],
       mode=>{
         const current=$("testVoice");
-        if(current)current.textContent=/^(Lỗi|Đang)/.test(mode)?mode:sample+" • "+mode;
+        if(current)current.textContent=/^(Ghép tệp|Tua đầu|Đệm loa|Google trực tiếp|Tắt đệm|Đọc liền)$/.test(mode)?sample+" • "+mode:mode;
         positions=null;
       });
   }
@@ -107,7 +107,7 @@ const School=(()=>{
     if(getOpenModal()!==box)showModal(box);
     const s=journal().model();
     positions=null;
-    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.6</small></b>'+
+    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.7</small></b>'+
       (page==="home"?Object.keys(Study.profiles).map(pid=>button(pid,esc(Study.display(Study.open(pid).model())),s.pid===pid?"mine":"")).join(""):button("back","‹ Trang chủ"))+
       button("speed","Giọng · "+speedNames[speeds.indexOf(rate())])+button("reload","↻ Làm mới","reload5")+'</header>'+
       (title?'<h1>'+esc(title)+'</h1>':"")+html+

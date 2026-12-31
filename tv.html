@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 5.0.6</title>
-  <script src="progress-v4.js?v=5.0.6"></script>
+  <title>Cô Giáo TV 5.0.7</title>
+  <script src="progress-v4.js?v=5.0.7"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -568,7 +568,7 @@
       transform: scale(1.03);
     }
 
-    /* Cô Giáo TV 5.0.6 */
+    /* Cô Giáo TV 5.0.7 */
     body{padding:70px 3vw 22px;background:radial-gradient(ellipse at 30% 15%,#204866,#101e36 68%)}
     #tv-top-bar{width:max-content;max-width:98vw;gap:5px;padding:5px 8px}
     .tv-nav-btn{padding:6px .75vw;font-size:clamp(12px,1.2vw,18px)}
@@ -661,7 +661,7 @@ window.onerror = function(msg, url, line) {
   d.innerText = "LOI JS (dong " + line + "): " + msg;
 };
 </script>
-  <link rel="stylesheet" href="school5.css?v=5.0.6">
+  <link rel="stylesheet" href="school5.css?v=5.0.7">
   <style>
     /* TV browsers that ignore CSS inset still need all four viewport edges. */
     #school, #club { top:0; right:0; bottom:0; left:0; }
@@ -1232,7 +1232,7 @@ window.onerror = function(msg, url, line) {
     let directStreamOnly=false;
     // Some Samsung browsers accept play() but cannot seek a streamed MP3.
     // Also remember a failed explicit seek for the remainder of this page.
-    let replayStreams=/Tizen|SamsungBrowser.*TV|SMART-TV.*Samsung/i.test(navigator.userAgent);
+    let speakerFirst=/Tizen|SamsungBrowser.*TV|SMART-TV.*Samsung/i.test(navigator.userAgent);
     async function paddedSpeech(job,url,ms,tempo){
       const ctx=speakerWarmth.context();
       if(!ctx||directStreamOnly||!window.fetch||!window.AbortController||!URL.createObjectURL)return null;
@@ -1282,6 +1282,33 @@ window.onerror = function(msg, url, line) {
         wav.setInt16(44+2*(frames+i),Math.round(32767*Math.max(-1,Math.min(1,speech[i]))),true);
       }
       return new Blob([bytes],{type:"audio/wav"});
+    }
+    // Open the TV's media output with real, wordless PCM. Never seek, mute
+    // or replay the Google stream. Fade the low-level tone at both ends.
+    const leadSounds={};
+    function speakerLead(ms){
+      if(leadSounds[ms])return leadSounds[ms];
+      const rate=16000,n=Math.round(ms*rate/1000);
+      const bytes=voiceWave(rate,n),view=new DataView(bytes.buffer);
+      for(let i=0;i<n;i++){
+        const t=i/rate,fade=Math.min(1,t/.025,(n-1-i)/(rate*.035));
+        const level=fade*(.009+.046*Math.exp(-10*t));
+        view.setInt16(44+2*i,Math.round(32767*level*Math.sin(2*Math.PI*385*t)),true);
+      }
+      let data="";
+      for(let i=0;i<bytes.length;i+=4096)data+=String.fromCharCode.apply(null,bytes.subarray(i,i+4096));
+      return leadSounds[ms]="data:audio/wav;base64,"+btoa(data);
+    }
+    function audioProblem(a,reason){
+      if(reason && reason.name==="NotAllowedError")return "TV chặn phát · nhấn OK thử lại";
+      if(navigator.onLine===false)return "TV mất kết nối mạng";
+      const codes=["","Đã ngắt tải","Lỗi mạng","Lỗi giải mã","Lỗi nguồn hoặc định dạng"];
+      const code=a&&a.error&&a.error.code;
+      if(codes[code])return codes[code]+" (M"+code+")";
+      if(reason && reason.name==="NotSupportedError")return "TV không hỗ trợ nguồn âm";
+      if(reason && reason.name==="AbortError")return "TV đã ngắt phát";
+      if(!a)return "TV không tạo được bộ phát";
+      return reason?"Lỗi phát Google":"Google quá thời gian chờ";
     }
     let wakeUrl="";
     function wakeSound(){
@@ -1381,7 +1408,7 @@ window.onerror = function(msg, url, line) {
         if(!enabled){reset();remember(false);}
       }
       function startWorker(){
-        const current=worker=new Worker("voice505.js?v=5.0.6");
+        const current=worker=new Worker("voice505.js?v=5.0.7");
         current.onerror=()=>{
           if(current!==worker)return;
           reset();
@@ -1494,14 +1521,15 @@ window.onerror = function(msg, url, line) {
       // current clip ends and its teaching pause has elapsed.
       function prepareClip({q,tl}){
         const url="https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl="+tl+"&q="+encodeURIComponent(q);
-        const clip=job.next={url,audio:null,file:null,loading:null};
+        const clip=job.next={url,audio:null,file:null,loading:null,lead:false};
         function attach(file){
           if(activeVoice!==job || job.next!==clip){
             if(file)URL.revokeObjectURL(file.src);
             return;
           }
           try{
-            clip.audio=new Audio(file?file.src:url);
+            clip.lead=!file && guard && speakerFirst;
+            clip.audio=new Audio(file?file.src:clip.lead?speakerLead(delay):url);
             clip.file=file;
             clip.audio.preload="auto";
           }catch(_){
@@ -1511,7 +1539,7 @@ window.onerror = function(msg, url, line) {
             clip.audio=clip.file=null;
           }
         }
-        if(guard)clip.loading=paddedSpeech(job,url,delay,tempo).then(attach);
+        if(guard&&!directStreamOnly)clip.loading=paddedSpeech(job,url,delay,tempo).then(attach);
         else attach(null);
         return clip;
       }
@@ -1526,13 +1554,13 @@ window.onerror = function(msg, url, line) {
         if(clip.audio && !clip.audio.error)playSource(clip.file,clip.audio);
         else{
           releaseAudio(clip.audio);
-          playSource(null);
+          playSource(null,null,clip.lead);
         }
         function playSource(file,loaded,direct=false){
           let a=loaded;
           try{if(!a)a=new Audio(clip.url);job.audio=a;}
-          catch(_){report("Không phát được");stopVoice("🔇 Không phát được giọng đọc.");return;}
-          let cueShown=false,replaying=false;
+          catch(err){const msg=audioProblem(null,err);report(msg);stopVoice("🔇 "+msg);return;}
+          let cueShown=false,bridged=false;
           function showCue(){
             if(!cueShown && current() && cue!==undefined && (!file||a.currentTime>=file.lead)){
               cueShown=true;School.highlight(cue);
@@ -1546,10 +1574,13 @@ window.onerror = function(msg, url, line) {
             try{if(a.playbackRate!==tempo)a.playbackRate=tempo;}catch(_){}
             if(tempo!==1&&Math.abs(a.playbackRate-tempo)>.08)fixedTvRate=true;
           }
-          a.onloadedmetadata=applyRate;
           function correctRate(){if(a.playbackRate!==tempo&&corrections++<3)applyRate();}
-          a.onratechange=correctRate;
-          applyRate();
+          function enableRate(){
+            a.onloadedmetadata=applyRate;
+            a.onratechange=correctRate;
+            applyRate();
+          }
+          if(!clip.lead||direct)enableRate();
           function later(fn,ms) {
             clearTimeout(job.timer);
             job.timer = setTimeout(() => { if (current()) fn(); },ms);
@@ -1561,23 +1592,25 @@ window.onerror = function(msg, url, line) {
             releaseAudio(a);
             playSource(null,null,true);
           }
-          function failed() {
+          function failed(reason) {
             if(!current())return;
-            if(replaying)return directOnce();
+            if(bridged&&!started)return directOnce();
             if(file&&!cueShown&&(!a.currentTime||a.currentTime<=file.lead)){
               clearTimeout(job.timer);
               job.audio=null;releaseAudio(a);
               playSource(null);return;
             }
-            report("Không phát được");
-            stopVoice("🔇 Không phát được giọng đọc.");
+            const msg=audioProblem(a,reason);
+            report(msg);
+            stopVoice("🔇 "+msg);
           }
           function playVoice() {
             if (!current()) return;
             releaseAudio(job.wake);
             function audibleStarted(){
               if(!current())return;
-              if(replaying){replaying=false;report("Phát lại");}
+              if(!started && bridged)report("Đệm loa");
+              if(!started && direct)report("Google trực tiếp");
               applyRate();
               started={time:performance.now(),position:a.currentTime};
               showCue();
@@ -1591,7 +1624,7 @@ window.onerror = function(msg, url, line) {
             let position = 0;
             a.ontimeupdate = () => {
               if (current() && a.currentTime > position) {
-                if(replaying && !a.ended && !a.paused)audibleStarted();
+                if(!started && !a.ended && !a.paused)audibleStarted();
                 position = a.currentTime;showCue();
                 if(started && tempo!==1 && performance.now()-started.time>950){
                   const observed=1000*(position-started.position)/(performance.now()-started.time);
@@ -1611,70 +1644,38 @@ window.onerror = function(msg, url, line) {
               const between=guard||fixedTvRate||tempo!==1?pause:0;
               job.timer = setTimeout(playNext,Math.max(between,gap||(queue[0].tl===tl?0:400)));
             };
-            later(failed,replaying?3000:15000);
+            later(failed,bridged?5000:15000);
             try {
               const p = a.play();
               if (p && p.catch) p.catch(failed);
-            } catch (_) { failed(); }
+            } catch (err) { failed(err); }
           }
-          // On a non-seekable stream, let the decoder reach its natural end.
-          // Replay that same element without assigning currentTime or reloading.
-          function replayFromEnd(){
-            let phase="muted",start=null;
-            const ctx=speakerWarmth.context();
-            const initial=performance.now();
-            const running=()=>current() && phase==="muted";
-            function retry(){
-              if(!running())return;
-              phase="stopped";
-              directOnce();
-            }
-            function began(){
-              if(!running()||start)return;
-              start={wall:performance.now(),audio:ctx&&ctx.state==="running"?ctx.currentTime:null};
-              later(retry,3500);
-            }
-            function audible(){
-              if(!current()||phase!=="hold")return;
-              const wall=performance.now()-(start?start.wall:initial);
-              let left=delay-wall;
-              if(start && start.audio!==null && ctx.state==="running" && wall<delay+1200){
-                left=Math.max(left,delay-(ctx.currentTime-start.audio)*1000);
-              }
-              if(left>8)return later(audible,Math.min(100,Math.ceil(left)));
-              phase="audible";
+          // A muted pass does not wake devices that open the speaker only
+          // on audible input. Use the same unmuted player for the lead and
+          // the original Google URL. Discard stale callbacks after a switch.
+          function playLead(){
+            let done=false;
+            function finish(ok){
+              if(done||!current())return;
+              done=true;
+              clearTimeout(job.timer);
+              a.onended=a.onerror=null;
+              if(!ok)return directOnce();
+              bridged=true;
               a.onerror=failed;
-              a.onloadedmetadata=applyRate;
-              a.onratechange=correctRate;
-              try{a.muted=false;a.volume=1;}catch(_){}
-              if(a.muted||a.volume===0)return directOnce();
-              replaying=true;
-              playVoice();
+              try{
+                a.src=clip.url;
+                enableRate();
+                playVoice();
+              }catch(err){failed(err);}
             }
-            a.onloadedmetadata=a.onratechange=null;
-            a.onerror=retry;
-            a.onplaying=began;
-            a.ontimeupdate=()=>{if(a.currentTime>0)began();};
-            a.onended=()=>{
-              if(!running())return;
-              phase="hold";clearTimeout(job.timer);
-              a.onended=a.onplaying=a.ontimeupdate=null;
-              a.onerror=directOnce;
-              audible();
-            };
+            a.onended=()=>finish(true);
+            a.onerror=()=>finish(false);
+            later(()=>finish(false),delay+1200);
             try{
-              a.loop=false;
-              a.muted=true;
-              try{a.volume=0;}catch(_){}
-              if(!a.muted && a.volume!==0)return retry();
-              // Accelerate only the inaudible pass. Bound latency on TVs which
-              // ignore playbackRate, and restore the child's rate before speech.
-              const speed=isFinite(a.duration)&&a.duration>0?a.duration*1000/delay:3;
-              try{a.playbackRate=Math.max(1,Math.min(4,speed));}catch(_){}
-              later(retry,4500);
-              const p=a.play();
-              if(p&&p.catch)p.catch(retry);
-            }catch(_){retry();}
+              const promise=a.play();
+              if(promise&&promise.catch)promise.catch(()=>finish(false));
+            }catch(_){finish(false);}
           }
           // Keep playback rolling while muted. Seek on the *same* element so the
           // TV has already opened this exact stream when speech becomes audible.
@@ -1689,10 +1690,8 @@ window.onerror = function(msg, url, line) {
               settled=true;reset();
               a.pause();
               if(seeking){
-                replayStreams=true;
-                if(!a.seeking && !a.error)return replayFromEnd();
-                job.audio=null;releaseAudio(a);
-                return playSource(null);
+                speakerFirst=true;
+                return directOnce();
               }
               try{a.load();}catch(_){}
               unmute();
@@ -1764,11 +1763,11 @@ window.onerror = function(msg, url, line) {
             if (!current() || prepared) return;
             prepared = true;
             a.oncanplay = null;
-            if(direct){report("Trực tiếp · lỗi phát lại");return playVoice();}
+            if(direct)return playVoice();
             if(skipWake){report("Tắt đệm");return playVoice();}
             if(file){report("Ghép tệp");return playVoice();}
             if(guard&&typeof a.currentTime==="number"){
-              if(replayStreams)return replayFromEnd();
+              if(speakerFirst)return playVoice();
               return primeStream();
             }
             if(continuous){
@@ -1791,6 +1790,7 @@ window.onerror = function(msg, url, line) {
               if (p && p.catch) p.catch(ready);
             } catch (_) { ready(); }
           }
+          if(clip.lead&&!direct)return playLead();
           a.onerror = failed;
           a.preload = "auto";
           a.oncanplay = prepare;
@@ -2514,6 +2514,6 @@ window.onerror = function(msg, url, line) {
 
   <script src="club-v4.js?v=5.0"></script>
   <script src="courses.js?v=5.0"></script>
-  <script src="school5.js?v=5.0.6"></script>
+  <script src="school5.js?v=5.0.7"></script>
 </body>
 </html>
