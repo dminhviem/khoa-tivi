@@ -11,6 +11,9 @@ const School=(()=>{
   function tvGuard(){
     try{const value=localStorage.getItem("cogiaotv_voice_guard");return value===null?tvDefault:value==="1";}catch(_){return tvDefault;}
   }
+  function skipWake(){
+    try{return localStorage.getItem("cogiaotv_voice_guard")==="0";}catch(_){return false;}
+  }
   function preview(){
     speakWithLang("","vi",null,[{q:"Một, hai, ba.",tl:"vi"},{q:"Cô và con cùng học nhé!",tl:"vi"}]);
   }
@@ -51,12 +54,22 @@ const School=(()=>{
   function tile(id,label,sub,art=id){
     return button(id,'<i>'+icon(art)+'</i><span>'+esc(label)+'<small>'+esc(sub)+'</small></span>',"tile5");
   }
+  let canScroll=true;
+  function measureDeck(){canScroll=box.scrollHeight>box.clientHeight+1;}
+  window.addEventListener("resize",measureDeck);
   function focus(el){
     if(!el)return;
     const holder=el.closest("#school")||stage;
-    holder.querySelectorAll(".sel5").forEach(n=>n.classList.remove("sel5"));
-    el.classList.add("sel5");el.scrollIntoView({block:"nearest",inline:"nearest"});
+    const old=holder.querySelector(".sel5");
+    if(old===el)return;
+    if(old)old.classList.remove("sel5");
+    el.classList.add("sel5");
+    // Skip scrollIntoView on a single-screen grid. It would force layout on every key.
+    if(holder!==box||canScroll)el.scrollIntoView({block:"nearest",inline:"nearest"});
   }
+  // Cache only the geometry of the fixed home grid. Other screens may reflow with feedback.
+  let positions=null;
+  window.addEventListener("resize",()=>{positions=null;});
   function move(root,c){
     const items=Array.from(root.querySelectorAll("button[data-do]:not(:disabled)"));
     const b=root.querySelector(".sel5")||items[0];
@@ -64,10 +77,12 @@ const School=(()=>{
     if(c===13)return b.click();
     if(c<37||c>40)return;
     if(c===37||c===39)return focus(items[(items.indexOf(b)+(c===37?-1:1)+items.length)%items.length]);
-    const r=b.getBoundingClientRect();
+    if(root===box&&!positions)positions=new Map(items.map(el=>[el,el.getBoundingClientRect()]));
+    const rect=el=>(root===box&&positions.get(el))||el.getBoundingClientRect();
+    const r=rect(b);
     let best=null,cost=Infinity;
     for(const i of items){
-      const t=i.getBoundingClientRect(),y=(t.top+t.height/2-r.top-r.height/2)*(c===40?1:-1);
+      const t=rect(i),y=(t.top+t.height/2-r.top-r.height/2)*(c===40?1:-1);
       if(y<14)continue;
       const v=y+Math.abs(t.left+t.width/2-r.left-r.width/2)*.6;
       if(v<cost){best=i;cost=v;}
@@ -77,12 +92,13 @@ const School=(()=>{
   function show(title,html,selected){
     if(getOpenModal()!==box)showModal(box);
     const s=journal().model();
-    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.1</small></b>'+
+    positions=null;
+    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.2</small></b>'+
       (page==="home"?Object.keys(Study.profiles).map(pid=>button(pid,esc(Study.display(Study.open(pid).model())),s.pid===pid?"mine":"")).join(""):button("back","‹ Trang chủ"))+
       button("speed","Giọng · "+speedNames[speeds.indexOf(rate())])+button("reload","↻ Làm mới","reload5")+'</header>'+
       (title?'<h1>'+esc(title)+'</h1>':"")+html+
-      '<footer><span>◀ ▲ ▼ ▶ Di chuyển　 OK Chọn　 ↶ Quay lại</span>'+button("guard","Đệm đầu câu · "+(tvGuard()?"Bật":"Tắt"))+'<span id="state5">'+esc(journal().status())+'</span></footer></div>';
-    box.scrollTop=0;
+      '<footer><span>◀ ▲ ▼ ▶ Di chuyển　 OK Chọn　 ↶ Quay lại</span>'+button("guard","Đệm êm · "+(tvGuard()?"Bật":"Tắt"))+'<span id="state5">'+esc(journal().status())+'</span></footer></div>';
+    box.scrollTop=0;measureDeck();
     focus(box.querySelector('[data-do="'+selected+'"]')||box.querySelector("button"));
   }
   function home(selected="school"){
@@ -116,10 +132,11 @@ const School=(()=>{
   }
   function choose(id){
     touch();
+    positions=null;
     if(id==="reload")return forceReloadTV();
     if(id==="guard"){
       try{localStorage.setItem("cogiaotv_voice_guard",tvGuard()?"0":"1");}catch(_){}
-      box.querySelector('[data-do="guard"]').textContent="Đệm đầu câu · "+(tvGuard()?"Bật":"Tắt");
+      box.querySelector('[data-do="guard"]').textContent="Đệm êm · "+(tvGuard()?"Bật":"Tắt");
       preview();return;
     }
     if(id==="speed"){
@@ -363,5 +380,5 @@ const School=(()=>{
     if(quizAnswered&&quizRevealTimer===null&&c===13){if(performance.now()>=nextAllowedAt)again();return true;}
     return false;
   }
-  return {tvGuard,home,refresh,leaving,received,keyHome,remote,setup,lesson,finish,rate,clearSpoken,highlight,touch,switchChild,begin,again};
+  return {skipWake,tvGuard,home,refresh,leaving,received,keyHome,remote,setup,lesson,finish,rate,clearSpoken,highlight,touch,switchChild,begin,again};
 })();

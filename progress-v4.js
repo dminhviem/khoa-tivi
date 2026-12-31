@@ -281,7 +281,18 @@ const Study = (() => {
     let busy=false,loading=null,offline=false,storageError=false,loaded=false,retry=null,backoff=10000,writeError="",lastTime=0;
     const listeners=new Set();
     const emit=()=>listeners.forEach(cb=>cb());
-    const model=()=>project(pid,cache.old,{...cache.events,...pending});
+    // Reuse this profile's read-only view until a write, sync, due time or local day change.
+    let view=null,computedAt=0,expires=0;
+    function model(){
+      const now=Date.now();
+      if(!view||now<computedAt||now>=expires){
+        view=project(pid,cache.old,{...cache.events,...pending},now);
+        computedAt=now;
+        expires=(day(now)+1)*DAY-7*3600000;
+        for(const row of view.cards)if(row.due>now)expires=Math.min(expires,row.due);
+      }
+      return view;
+    }
     function status(){
       const n=Object.keys(pending).length;
       if(storageError)return "Bộ nhớ đầy • Chưa lưu, đừng đóng trang";
@@ -331,6 +342,7 @@ const Study = (() => {
       crypto.getRandomValues(bytes);
       const t=lastTime=Math.max(Date.now(),lastTime+1);
       const id="e"+t.toString(36)+"_"+Array.from(bytes,x=>x.toString(16).padStart(2,"0")).join("");
+      view=null;
       pending[id]={...fields,profile:pid,kind,createdAt:t};
       if(!persist(prefix+id,pending[id]))storageError=true;
       emit();flush();
@@ -340,6 +352,7 @@ const Study = (() => {
       if(loading)return loading;
       const result=(p)=>read(p).catch(()=>null);
       loading=Promise.all([result("history/"+pid),result("v4/"+pid)]).then(([old,events])=>{
+        view=null;
         if(old)cache.old=old;
         if(events){remoteIds=new Set(Object.keys(events));Object.assign(cache.events,events);loaded=true;}
         offline=!old||!events;
@@ -394,7 +407,7 @@ const Study = (() => {
           method:"PUT",headers:{"Content-Type":"application/json","If-Match":"null_etag"},body:JSON.stringify(r)
         });
         if(!res.ok)throw Error("Dừng khôi phục. Tải lại báo cáo để đối chiếu. HTTP "+res.status);
-        cache.events[id]=r;remoteIds.add(id);
+        view=null;cache.events[id]=r;remoteIds.add(id);
         persist(key,cache);emit();
       }
       return rows.length;
