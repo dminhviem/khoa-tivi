@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cô Giáo TV 5.0.3</title>
-  <script src="progress-v4.js?v=5.0.3"></script>
+  <title>Cô Giáo TV 5.0.4</title>
+  <script src="progress-v4.js?v=5.0.4"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -568,7 +568,7 @@
       transform: scale(1.03);
     }
 
-    /* Cô Giáo TV 5.0.3 */
+    /* Cô Giáo TV 5.0.4 */
     body{padding:70px 3vw 22px;background:radial-gradient(ellipse at 30% 15%,#204866,#101e36 68%)}
     #tv-top-bar{width:max-content;max-width:98vw;gap:5px;padding:5px 8px}
     .tv-nav-btn{padding:6px .75vw;font-size:clamp(12px,1.2vw,18px)}
@@ -661,7 +661,7 @@ window.onerror = function(msg, url, line) {
   d.innerText = "LOI JS (dong " + line + "): " + msg;
 };
 </script>
-  <link rel="stylesheet" href="school5.css?v=5.0.3">
+  <link rel="stylesheet" href="school5.css?v=5.0.4">
   <style>
     /* TV browsers that ignore CSS inset still need all four viewport edges. */
     #school, #club { top:0; right:0; bottom:0; left:0; }
@@ -1301,6 +1301,7 @@ window.onerror = function(msg, url, line) {
       const job = activeVoice;
       if (!job) return;
       activeVoice = null;
+      if(job.cancelLocal)job.cancelLocal();
       if(job.download)job.download.abort();
       speakerWarmth.finish();
       clearTimeout(job.timer);
@@ -1353,6 +1354,110 @@ window.onerror = function(msg, url, line) {
       }
       return out;
     }
+    // Opt-in synthesis. One audio buffer holds the wake-up and every syllable,
+    // even across language changes. A late worker reply cannot restart a stopped job.
+    const LocalVoice=(()=>{
+      const key="cogiaotv_voice_local";
+      let enabled=false,worker=null,ready=false,pending=null,seq=0;
+      try{enabled=localStorage.getItem(key)==="1";}catch(_){}
+      function reset(){
+        if(worker)worker.terminate();
+        worker=null;ready=false;
+      }
+      function remember(on){
+        try{localStorage.setItem(key,on?"1":"0");}catch(_){}
+      }
+      function toggle(){
+        stopVoice();
+        enabled=!enabled;
+        if(!enabled){reset();remember(false);}
+      }
+      function startWorker(){
+        const current=worker=new Worker("voice505.js?v=5.0.4");
+        current.onerror=()=>{
+          if(current!==worker)return;
+          reset();
+          if(pending)pending.fail();
+        };
+        current.onmessage=({data})=>{
+          if(current!==worker)return;
+          if(data.ready){ready=true;if(pending)pending.send();return;}
+          if(data.error && data.id===undefined){current.onerror();return;}
+          if(pending&&data.id===pending.id){
+            if(data.error)pending.fail();
+            else pending.play(data);
+          }
+        };
+      }
+      function run(job,lines,tempo,report){
+        const id=++seq, status=document.getElementById("voiceStatus");
+        const leadMs=School.tvGuard()?School.padMs():0;
+        let source=null;
+        job.cancelLocal=()=>{
+          if(pending&&pending.id===id)pending=null;
+          if(source){
+            source.onended=null;
+            try{source.stop();}catch(_){}
+            source.disconnect();
+          }
+        };
+        function fail(){
+          if(activeVoice!==job)return;
+          reset();
+          stopVoice("🔇 Lỗi Đọc liền · thử lại hoặc tắt ở Trang chủ");
+          report("Lỗi Đọc liền · thử lại hoặc tắt");
+        }
+        function send(){
+          if(activeVoice!==job)return;
+          clearTimeout(job.timer);
+          job.timer=setTimeout(fail,15000);
+          try{worker.postMessage({id,lines,tempo});}catch(_){fail();}
+        }
+        function play({hz,pcm,cues}){
+          if(activeVoice!==job)return;
+          pending=null;
+          clearTimeout(job.timer);
+          try{
+            const ctx=speakerWarmth.context();
+            if(ctx.state!=="running"||!pcm.length)return fail();
+            const lead=Math.round(hz*leadMs/1000);
+            const buffer=ctx.createBuffer(1,lead+pcm.length,hz);
+            const out=buffer.getChannelData(0);
+            for(let i=0;i<lead;i++){
+              const t=i/hz,fade=Math.min(1,t/.025,(lead-i)/(hz*.025));
+              out[i]=Math.sin(2*Math.PI*245*t)*fade*(.003+.03*Math.exp(-12*t));
+            }
+            for(let i=0;i<pcm.length;i++)out[lead+i]=pcm[i]/32768;
+            source=ctx.createBufferSource();
+            source.buffer=buffer;source.connect(ctx.destination);
+            source.onended=()=>{if(activeVoice===job)stopVoice("🔊 Đã đọc xong");};
+            const start=ctx.currentTime+.025;
+            source.start(start);
+            remember(true);
+            status.textContent="🔊 Đọc liền";
+            report("Đọc liền");
+            let index=0;
+            function mark(){
+              if(activeVoice!==job||index>=cues.length)return;
+              const left=start+lead/hz+cues[index].at-ctx.currentTime;
+              if(left>0){job.timer=setTimeout(mark,Math.max(10,left*1000));return;}
+              School.highlight(cues[index++].index);
+              job.timer=setTimeout(mark,10);
+            }
+            mark();
+          }catch(_){fail();}
+        }
+        if(!speakerWarmth.begin())return fail();
+        pending={id,send,play,fail};
+        if(ready)return send();
+        status.textContent="🔊 Đang tải giọng máy…";
+        report("Đang tải giọng máy ~25 MB…");
+        job.timer=setTimeout(fail,68000);
+        try{if(!worker)startWorker();}catch(_){fail();}
+      }
+      return {enabled:()=>enabled,toggle,run};
+    })();
+
     function speakWithLang(text, lang, englishAfter, lines, report=()=>{}) {
       stopVoice();
       if (document.hidden) return;
@@ -1364,6 +1469,11 @@ window.onerror = function(msg, url, line) {
       });
       if (!queue.length) return;
       const tempo=School.rate(),guard=School.tvGuard();
+      if(LocalVoice.enabled()){
+        const job=activeVoice={timer:null};
+        LocalVoice.run(job,queue,tempo,report);
+        return;
+      }
       const skipWake=School.skipWake(),delay=School.padMs();
       if(skipWake)speakerWarmth.stop();
       const continuous=guard&&!skipWake&&speakerWarmth.begin();
@@ -1470,7 +1580,7 @@ window.onerror = function(msg, url, line) {
               a.pause();
               try{a.load();}catch(_){}
               unmute();
-              report("Trực tiếp");
+              report("Trực tiếp · thử Đọc liền");
               playVoice();
             }
             function unmute(){
@@ -2261,6 +2371,6 @@ window.onerror = function(msg, url, line) {
 
   <script src="club-v4.js?v=5.0"></script>
   <script src="courses.js?v=5.0"></script>
-  <script src="school5.js?v=5.0.3"></script>
+  <script src="school5.js?v=5.0.4"></script>
 </body>
 </html>

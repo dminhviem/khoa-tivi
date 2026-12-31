@@ -15,13 +15,18 @@ const School=(()=>{
   const skipWake=()=>setting==="0";
   const padMs=()=>setting==="long"?1400:900;
   const padLabel=()=>"Đệm · "+(tvGuard()?(padMs()===1400?"1,4 s":"0,9 s"):"Tắt");
+  const localLabel=()=>LocalVoice.enabled()?"Đọc liền · Bật":"Đọc liền · Tắt";
   function testSpeaker(){
     const hint=$("testVoice");
     if(!hint)return;
     const sample="Bảy quả táo. Chín quả cam.";
     hint.textContent=sample;
     speakWithLang("","vi",null,[{q:"Bảy quả táo.",tl:"vi"},{q:"Chín quả cam.",tl:"vi"}],
-      mode=>{hint.textContent=sample+" • "+mode;});
+      mode=>{
+        const current=$("testVoice");
+        if(current)current.textContent=/^(Lỗi|Đang)/.test(mode)?mode:sample+" • "+mode;
+        positions=null;
+      });
   }
   function preview(){
     speakWithLang("","vi",null,[{q:"Một, hai, ba.",tl:"vi"},{q:"Cô và con cùng học nhé!",tl:"vi"}]);
@@ -102,11 +107,11 @@ const School=(()=>{
     if(getOpenModal()!==box)showModal(box);
     const s=journal().model();
     positions=null;
-    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.3</small></b>'+
+    box.innerHTML='<div class="deck5"><header><b><em>☁</em> Cô Giáo TV <small>5.0.4</small></b>'+
       (page==="home"?Object.keys(Study.profiles).map(pid=>button(pid,esc(Study.display(Study.open(pid).model())),s.pid===pid?"mine":"")).join(""):button("back","‹ Trang chủ"))+
       button("speed","Giọng · "+speedNames[speeds.indexOf(rate())])+button("reload","↻ Làm mới","reload5")+'</header>'+
       (title?'<h1>'+esc(title)+'</h1>':"")+html+
-      '<footer><span id="testVoice">◀ ▲ ▼ ▶ Di chuyển　 OK Chọn　 ↶ Quay lại</span>'+button("guard",padLabel())+button("soundcheck","Thử loa")+'<span id="state5">'+esc(journal().status())+'</span></footer></div>';
+      '<footer><span id="testVoice">◀ ▲ ▼ ▶ Di chuyển　 OK Chọn　 ↶ Quay lại</span>'+button("guard",padLabel())+button("localvoice",localLabel())+button("soundcheck","Thử loa")+'<span id="state5">'+esc(journal().status())+'</span></footer></div>';
     box.scrollTop=0;measureDeck();
     focus(box.querySelector('[data-do="'+selected+'"]')||box.querySelector("button"));
   }
@@ -143,6 +148,11 @@ const School=(()=>{
     touch();
     positions=null;
     if(id==="reload")return forceReloadTV();
+    if(id==="localvoice"){
+      LocalVoice.toggle();
+      box.querySelector('[data-do="localvoice"]').textContent=localLabel();
+      return testSpeaker();
+    }
     if(id==="soundcheck")return testSpeaker();
     if(id==="guard"){
       setting=!tvGuard()?"1":padMs()===900?"long":"0";
